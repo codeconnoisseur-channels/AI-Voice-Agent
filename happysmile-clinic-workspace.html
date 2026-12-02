@@ -157,22 +157,14 @@
     <div
       class="w-full max-w-3xl bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-8 lg:p-10 shadow-elevated">
       <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-        <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
-          <a href="index.html"
-            class="flex items-center gap-3 sm:gap-3.5 min-w-0 group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30">
-            <div
-              class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-md shadow-teal-600/25 shrink-0"
-              data-icon="brand-logo" aria-hidden="true"></div>
-            <div class="min-w-0">
-              <div class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">
-                HappySmile Clinic</div>
-              <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mt-1.5">Patient Enquiry
-                Workspace</div>
-            </div>
-        </div>
-        <div
-          class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 group-hover:text-teal-700 transition-colors leading-none truncate">
-          HappySmile Clinic</div>
+        <a href="index.html"
+          class="flex items-center gap-3 sm:gap-3.5 min-w-0 group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30">
+          <div
+            class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-md shadow-teal-600/25 shrink-0"
+            data-icon="brand-logo" aria-hidden="true"></div>
+          <div
+            class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 group-hover:text-teal-700 transition-colors leading-none truncate">
+            HappySmile Clinic</div>
         </a>
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 max-w-full">
           <a href="patient-enquiry-form.html"
@@ -264,23 +256,14 @@
   <div id="appShell" class="min-h-screen flex flex-col" hidden>
     <header
       class="sticky top-0 z-30 h-14 sm:h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-2.5 min-[375px]:px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2 sm:gap-4">
-      <div class="flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-3 min-w-0">
-        <a href="index.html"
-          class="flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-3 min-w-0 group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30">
-          <div
-            class="w-7 h-7 min-[375px]:w-8 min-[375px]:h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-sm shadow-teal-600/20 shrink-0"
-            data-icon="brand-logo" aria-hidden="true"></div>
-          <div class="min-w-0">
-            <div
-              class="font-display font-extrabold text-[13px] min-[375px]:text-[15px] sm:text-[17px] tracking-tight text-slate-900 leading-none truncate">
-              HappySmile Clinic</div>
-            <div class="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400 mt-1 hidden sm:block">Patient
-              Enquiry Workspace</div>
-          </div>
-      </div>
-      <div
-        class="font-display font-extrabold text-[13px] min-[375px]:text-[15px] sm:text-[17px] tracking-tight text-slate-900 group-hover:text-teal-700 transition-colors leading-none truncate">
-        HappySmile Clinic</div>
+      <a href="index.html"
+        class="flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-3 min-w-0 group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30">
+        <div
+          class="w-7 h-7 min-[375px]:w-8 min-[375px]:h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-sm shadow-teal-600/20 shrink-0"
+          data-icon="brand-logo" aria-hidden="true"></div>
+        <div
+          class="font-display font-extrabold text-[13px] min-[375px]:text-[15px] sm:text-[17px] tracking-tight text-slate-900 group-hover:text-teal-700 transition-colors leading-none truncate">
+          HappySmile Clinic</div>
       </a>
 
       <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
@@ -289,11 +272,6 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.18)]"></span>
           AI Voice Agent Active
         </div>
-        <button id="headerSwitchRoleBtn" type="button"
-          class="inline-flex items-center gap-1 sm:gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 px-2 min-[375px]:px-2.5 sm:px-3 py-1.5 min-h-[36px] text-[11px] sm:text-xs font-semibold text-slate-700 whitespace-nowrap transition-colors">
-          <span data-icon="arrow-left" aria-hidden="true"></span>
-          <span>Switch role</span>
-        </button>
 
         <div class="account-wrap relative">
           <button id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu"
@@ -708,11 +686,15 @@
       }
       hydrateIcons();
 
-      // Fixed demonstration clock in West Africa Time (WAT), per the portfolio prototype review.
-      // A live clinic deployment must use the clinic's configured local timezone.
-      const snapshotNow = new Date('2026-12-01T11:03:00+01:00');
-      const todayText = new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(snapshotNow);
-      $('#todayDate').innerHTML = `${icon('calendar', 13, 'text-teal-600')}<span>${esc(todayText)}</span><span class="text-slate-300">·</span>${icon('clock', 13, 'text-slate-400')}<span>11:03 AM WAT</span>`;
+      const snapshotNow = new Date();
+      function renderTodayClock() {
+        const now = new Date();
+        const todayText = new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+        const nowTimeText = new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
+        $('#todayDate').innerHTML = `${icon('calendar', 13, 'text-teal-600')}<span>${esc(todayText)}</span><span class="text-slate-300">·</span>${icon('clock', 13, 'text-slate-400')}<span>${esc(nowTimeText)} WAT</span>`;
+      }
+      renderTodayClock();
+      setInterval(renderTodayClock, 30000);
 
       // All records are fictional. The prototype clock is shown in WAT; production should use the clinic site timezone.
       const records = [
@@ -1796,9 +1778,12 @@
       }
 
       function showReschedule(r) {
+        const pad = n => String(n).padStart(2, '0');
+        const def = new Date(Date.now() + 2 * 3600000);
+        const defVal = `${def.getFullYear()}-${pad(def.getMonth() + 1)}-${pad(def.getDate())}T${pad(def.getHours())}:${pad(def.getMinutes())}`;
         openModal({
           title: 'Reschedule AI callback', description: `Change the system-owned callback for ${r.name}. The customer should receive an updated confirmation.`, body: `
-    <div><label class="${labelCls}" for="newCallback">New callback time</label><input class="${fieldCls}" id="newCallback" name="callback" type="datetime-local" required value="2026-12-01T15:30"></div>
+    <div><label class="${labelCls}" for="newCallback">New callback time</label><input class="${fieldCls}" id="newCallback" name="callback" type="datetime-local" required value="${defVal}"></div>
     <div><label class="${labelCls}" for="rescheduleReason">Reason (optional)</label><textarea class="${fieldCls} min-h-[84px]" id="rescheduleReason" name="note" placeholder="Why is the callback being moved?"></textarea></div>
     <div class="${hintCls}">This prototype updates the display only; no call is scheduled and no message is sent.</div>`, submit: 'Update callback', onSubmit: fd => { const val = fd.get('callback'); const dt = new Date(val); if (Number.isNaN(dt.getTime())) return; const formatted = dt.toLocaleString('en-NG', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }); r.callbackTime = formatted + ' WAT'; r.dueLabel = formatted; r.dueTime = formatted + ' WAT'; r.request.time = formatted + ' WAT'; r.timeline.push(['Just now', 'AI callback rescheduled']); const note = String(fd.get('note') || '').trim(); if (note) r.notes.push({ text: `Reschedule note: ${note}`, author: currentUserName() + ' (demo)', time: 'Just now' }); closeModal(); refresh(); toast('Callback time updated in this prototype.'); }
         });
@@ -1830,7 +1815,6 @@
       accountBtn.addEventListener('click', () => { const open = accountMenu.hidden; accountMenu.hidden = !open; accountBtn.setAttribute('aria-expanded', String(open)); });
       document.addEventListener('click', e => { if (!e.target.closest('.account-wrap')) { accountMenu.hidden = true; accountBtn.setAttribute('aria-expanded', 'false'); } });
       $('#switchRoleBtn').addEventListener('click', () => { accountMenu.hidden = true; accountBtn.setAttribute('aria-expanded', 'false'); returnToRoleGate(); });
-      $('#headerSwitchRoleBtn').addEventListener('click', () => { accountMenu.hidden = true; accountBtn.setAttribute('aria-expanded', 'false'); returnToRoleGate(); });
       $('#logoutBtn').addEventListener('click', () => { accountMenu.hidden = true; accountBtn.setAttribute('aria-expanded', 'false'); returnToRoleGate(); });
       $('#modalClose').addEventListener('click', closeModal);
       $('#modalCancel').addEventListener('click', closeModal);
