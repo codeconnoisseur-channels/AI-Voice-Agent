@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="HappySmile Clinic patient enquiry form for AI-assisted voice callbacks.">
+<title>HappySmile Clinic | Patient Enquiry Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          display: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        },
+        boxShadow: {
+          elevated: '0 12px 36px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04)',
+        }
+      }
+    }
+  };
+</script>
+<style>
+  [hidden] { display: none !important; }
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  @supports not (overflow-x: clip) {
+    html, body {
+      overflow-x: hidden;
+    }
+  }
+  body {
+    background-color: #f4f7f8;
+    background-image:
+      radial-gradient(at 12% 10%, rgba(20, 184, 166, 0.11) 0px, transparent 42%),
+      radial-gradient(at 88% 90%, rgba(59, 130, 246, 0.09) 0px, transparent 38%);
+    color: #0f172a;
+  }
+  select.custom-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+    padding-right: 2.5rem;
+    appearance: none;
+  }
+</style>
+</head>
+<body class="min-h-screen font-sans text-slate-900 selection:bg-teal-100 selection:text-teal-900 flex flex-col">
+
+<header class="sticky top-0 z-20 min-h-16 py-2.5 sm:py-0 sm:h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 sm:gap-x-3 gap-y-2">
+  <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-sm shadow-teal-600/20 shrink-0" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5C5.2 4.5 4 6 4 8c0 2.7 1.3 4.3 2 7.5.4 1.8.8 4 2.2 4 1.2 0 1.6-1.9 2.3-3.4.4-.9 1-.9 1.5-.9s1.1 0 1.5.9c.7 1.5 1.1 3.4 2.3 3.4 1.4 0 1.8-2.2 2.2-4 .7-3.2 2-4.8 2-7.5 0-2-1.2-3.5-3-3.5-1.4 0-2.5.8-3.8 1.2a4.3 4.3 0 0 1-2.4 0C9.5 5.3 8.4 4.5 7 4.5Z"/></svg>
+    </div>
+    <div class="min-w-0">
+      <div class="font-display font-extrabold text-[14px] sm:text-[17px] tracking-tight text-slate-900 leading-none truncate">HappySmile Clinic</div>
+      <div class="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400 mt-1">Patient Enquiries</div>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2.5 shrink-0 max-w-full ml-auto">
+    <div class="hidden sm:inline-flex items-center gap-2 rounded-full bg-teal-50 border border-teal-200/70 px-3 py-1.5 text-[11px] font-semibold text-teal-800 whitespace-nowrap">
+      <span class="relative flex h-2 w-2">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+      </span>
+      AI Voice Assistant · 24/7
+    </div>
+    <a href="happysmile-clinic-workspace.html" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-300 hover:bg-teal-50/40 px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-slate-700 whitespace-nowrap transition-colors">
+      <span>Staff workspace</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+  </div>
+</header>
+
+<main class="flex-1 flex items-center justify-center px-3 py-4 sm:p-8">
+  <div class="w-full max-w-xl bg-white/95 backdrop-blur-xl border border-slate-200/85 rounded-2xl sm:rounded-3xl p-4 sm:p-9 shadow-elevated">
+
+    <!-- Form View -->
+    <div id="formView">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">
+          Patient enquiry
+        </div>
+        <h1 class="font-display text-2xl sm:text-[30px] font-extrabold tracking-tight text-slate-900 leading-tight">
+          How can we help you smile?
+        </h1>
+        <p class="text-sm text-slate-500 leading-relaxed">
+          Tell us a little about what you're looking for. We'll help you with the next step.
+        </p>
+      </div>
+
+      <div class="h-px bg-gradient-to-r from-slate-200 via-slate-200/70 to-transparent my-5 sm:my-6"></div>
+
+      <form id="enquiryForm" novalidate class="space-y-6">
+        <!-- Your details -->
+        <section class="space-y-4">
+          <h2 class="font-display text-sm font-bold text-slate-900">Your details</h2>
+
+          <div>
+            <label for="fullName" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Full name <span class="text-rose-500">*</span>
+            </label>
+            <input id="fullName" name="fullName" type="text" required autocomplete="name" placeholder="Enter your full name"
+              class="w-full min-w-0 h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <p id="fullNameError" hidden class="text-xs font-medium text-rose-600 mt-1.5"></p>
+          </div>
+
+          <div>
+            <label for="mobileNumber" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Mobile number <span class="text-rose-500">*</span>
+            </label>
+            <div class="flex items-stretch rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/15 transition-all" id="phoneWrap">
+              <div class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 bg-slate-50 border-r border-slate-200 text-xs font-bold text-slate-700 shrink-0 select-none" aria-label="Nigeria country code +234">
+                <svg width="18" height="13" viewBox="0 0 18 12" class="rounded-[2px] border border-slate-200/80 shrink-0" aria-hidden="true">
+                  <rect width="6" height="12" x="0" fill="#15803d"/>
+                  <rect width="6" height="12" x="6" fill="#ffffff"/>
+                  <rect width="6" height="12" x="12" fill="#15803d"/>
+                </svg>
+                <span>+234</span>
+              </div>
+              <input id="mobileNumber" name="mobileNumber" type="tel" inputmode="numeric" required autocomplete="tel-national" placeholder="803 123 4567"
+                class="min-w-0 flex-1 w-full h-11 px-3 sm:px-3.5 bg-transparent border-0 outline-none text-base sm:text-sm text-slate-900 placeholder:text-slate-400 tabular-nums">
+            </div>
+            <p id="mobileNumberError" hidden class="text-xs font-medium text-rose-600 mt-1.5"></p>
+          </div>
+
+          <div>
+            <label for="emailAddress" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Email address <span class="text-rose-500">*</span>
+            </label>
+            <input id="emailAddress" name="emailAddress" type="email" required autocomplete="email" placeholder="you@example.com"
+              class="w-full min-w-0 h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <p id="emailAddressError" hidden class="text-xs font-medium text-rose-600 mt-1.5"></p>
+          </div>
+
+          <div>
+            <label for="treatment" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              What treatment are you interested in? <span class="text-rose-500">*</span>
+            </label>
+            <select id="treatment" name="treatment" required
+              class="custom-select w-full min-w-0 max-w-full h-11 rounded-xl border border-slate-200 bg-white pl-3.5 pr-10 text-base sm:text-sm text-slate-900 truncate focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+              <option value="" disabled selected>Select a treatment</option>
+              <option value="Braces">Braces</option>
+              <option value="Teeth whitening">Teeth whitening</option>
+              <option value="Dental implants">Dental implants</option>
+              <option value="Other treatment">Other treatment</option>
+              <option value="I'm not sure yet">I'm not sure yet</option>
+            </select>
+            <p id="treatmentError" hidden class="text-xs font-medium text-rose-600 mt-1.5"></p>
+          </div>
+
+          <div>
+            <label for="enquiryMessage" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Message <span class="text-rose-500">*</span>
+            </label>
+            <textarea id="enquiryMessage" name="enquiryMessage" rows="3" required placeholder="Tell us what you will like to ask or book appointment for."
+              class="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all resize-y min-h-[88px]"></textarea>
+            <p id="enquiryMessageError" hidden class="text-xs font-medium text-rose-600 mt-1.5"></p>
+          </div>
+        </section>
+
+        <div class="h-px bg-slate-200/75"></div>
+
+        <!-- Callback timing -->
+        <section class="space-y-3">
+          <h2 class="font-display text-sm font-bold text-slate-900">When would you like us to call?</h2>
+
+          <label class="timing-option flex items-start gap-3 sm:gap-3.5 rounded-2xl border border-teal-500 bg-teal-50/40 p-3.5 sm:p-4 cursor-pointer transition-all ring-2 ring-teal-500/15">
+            <input type="radio" name="callTiming" value="asap" checked class="mt-0.5 h-4 w-4 shrink-0 text-teal-600 border-slate-300 focus:ring-teal-500 accent-teal-600">
+            <span class="flex-1 min-w-0">
+              <span class="flex flex-wrap items-center gap-2">
+                <strong class="text-sm font-bold text-slate-900">Call me as soon as possible</strong>
+                <span class="inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">Recommended</span>
+              </span>
+              <span class="block text-xs text-slate-500 mt-1">Receive a call within five minutes. Available 24/7.</span>
+            </span>
+          </label>
+
+          <div class="rounded-2xl border border-slate-200 bg-white transition-all overflow-hidden" id="scheduleCard">
+            <label class="timing-option flex items-start gap-3 sm:gap-3.5 p-3.5 sm:p-4 cursor-pointer">
+              <input type="radio" name="callTiming" value="schedule" class="mt-0.5 h-4 w-4 shrink-0 text-teal-600 border-slate-300 focus:ring-teal-500 accent-teal-600">
+              <span class="flex-1 min-w-0">
+                <strong class="block text-sm font-bold text-slate-900">Schedule my callback</strong>
+                <span class="block text-xs text-slate-500 mt-1">Choose a convenient date and time for us to contact you.</span>
+              </span>
+            </label>
+
+            <div id="scheduleFields" hidden class="px-3.5 sm:px-4 pb-3.5 sm:pb-4 pt-3 sm:pt-2 border-t border-slate-100 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="min-w-0">
+                  <label for="callbackDate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Preferred date <span class="text-rose-500">*</span>
+                  </label>
+                  <input id="callbackDate" name="callbackDate" type="date"
+                    class="w-full min-w-0 max-w-full h-11 sm:h-10 rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15">
+                </div>
+                <div class="min-w-0">
+                  <label for="callbackTime" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Preferred time <span class="text-rose-500">*</span>
+                  </label>
+                  <input id="callbackTime" name="callbackTime" type="time" value="10:00"
+                    class="w-full min-w-0 max-w-full h-11 sm:h-10 rounded-xl border border-slate-200 bg-white px-3 text-base sm:text-xs font-medium text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15">
+                </div>
+              </div>
+
+              <div class="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+                <span class="block sm:inline text-[11px] font-medium text-slate-400 sm:mr-1">Quick times:</span>
+                <div class="grid grid-cols-2 sm:contents gap-2">
+                  <button type="button" data-quick-time="09:30" class="quick-time min-h-[40px] sm:min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50 px-3 sm:px-2.5 py-2 sm:py-1 text-xs sm:text-[11px] font-semibold text-slate-700 transition-colors">9:30 AM</button>
+                  <button type="button" data-quick-time="12:00" class="quick-time min-h-[40px] sm:min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50 px-3 sm:px-2.5 py-2 sm:py-1 text-xs sm:text-[11px] font-semibold text-slate-700 transition-colors">12:00 PM</button>
+                  <button type="button" data-quick-time="14:30" class="quick-time min-h-[40px] sm:min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50 px-3 sm:px-2.5 py-2 sm:py-1 text-xs sm:text-[11px] font-semibold text-slate-700 transition-colors">2:30 PM</button>
+                  <button type="button" data-quick-time="17:00" class="quick-time min-h-[40px] sm:min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50 px-3 sm:px-2.5 py-2 sm:py-1 text-xs sm:text-[11px] font-semibold text-slate-700 transition-colors">5:00 PM</button>
+                </div>
+              </div>
+
+              <div id="schedulePreview" class="rounded-xl bg-teal-50/70 border border-teal-200/70 px-3 py-2 text-xs font-medium text-teal-800 break-words"></div>
+              <p id="scheduleError" hidden class="text-xs font-medium text-rose-600"></p>
+            </div>
+          </div>
+        </section>
+
+        <div class="h-px bg-slate-200/75"></div>
+
+        <!-- Consent -->
+        <div>
+          <label class="flex items-start gap-3 cursor-pointer py-1 min-h-[40px]">
+            <input id="consent" name="consent" type="checkbox" required class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-teal-600 focus:ring-teal-500 accent-teal-600">
+            <span class="text-xs text-slate-600 leading-relaxed min-w-0">
+              I agree to receive phone calls from HappySmile about this enquiry using the number provided.
+            </span>
+          </label>
+          <p id="consentError" hidden class="text-xs font-medium text-rose-600 mt-1.5"></p>
+        </div>
+
+        <div>
+          <button type="submit"
+            class="w-full min-h-[46px] rounded-2xl bg-teal-600 hover:bg-teal-700 active:translate-y-px px-5 py-3.5 text-center font-display text-sm font-bold text-white shadow-md shadow-teal-600/20 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40">
+            Submit enquiry
+          </button>
+        </div>
+      </form>
+
+      <div class="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 text-center">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Your information will be handled according to HappySmile's privacy policy.</span>
+      </div>
+    </div>
+
+    <!-- Confirmation View -->
+    <div id="confirmView" hidden class="space-y-6">
+      <div class="flex items-start gap-3 sm:gap-4">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 grid place-items-center shrink-0">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <span id="confirmId" class="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-[11px] font-bold text-teal-800">Enquiry HS-1075</span>
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-2">Enquiry received</h1>
+          <p id="confirmSubtitle" class="text-sm text-slate-500 mt-1 leading-relaxed break-words [overflow-wrap:anywhere]"></p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-400">Patient name</div>
+          <div id="summaryName" class="font-bold text-slate-900 mt-0.5 break-words [overflow-wrap:anywhere]"></div>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-400">Mobile number</div>
+          <div id="summaryPhone" class="font-bold text-slate-900 mt-0.5 tabular-nums break-words"></div>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-400">Email address</div>
+          <div id="summaryEmail" class="font-bold text-slate-900 mt-0.5 break-words [overflow-wrap:anywhere]"></div>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-400">Treatment interest</div>
+          <div id="summaryTreatment" class="font-bold text-slate-900 mt-0.5 break-words [overflow-wrap:anywhere]"></div>
+        </div>
+        <div class="min-w-0 sm:col-span-2">
+          <div class="text-[11px] font-semibold text-slate-400">Requested call time</div>
+          <div id="summaryTiming" class="font-bold text-slate-900 mt-0.5 break-words"></div>
+        </div>
+        <div class="min-w-0 sm:col-span-2 pt-2 border-t border-slate-200/70">
+          <div class="text-[11px] font-semibold text-slate-400">Message</div>
+          <div id="summaryMessage" class="font-medium text-slate-800 mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]"></div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-teal-100 bg-teal-50/50 p-4 text-xs text-slate-700 leading-relaxed break-words [overflow-wrap:anywhere]">
+        <strong class="block font-bold text-teal-900 mb-1">What the AI voice agent will use</strong>
+        <span id="summaryAgentNote"></span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+        <a href="happysmile-clinic-workspace.html" class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors">
+          <span>Open staff workspace</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <button id="anotherBtn" type="button" class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors">
+          Submit another enquiry
+        </button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+  const form = $('#enquiryForm');
+  const fullNameEl = $('#fullName');
+  const mobileEl = $('#mobileNumber');
+  const emailEl = $('#emailAddress');
+  const treatmentEl = $('#treatment');
+  const messageEl = $('#enquiryMessage');
+  const dateEl = $('#callbackDate');
+  const timeEl = $('#callbackTime');
+  const consentEl = $('#consent');
+  const scheduleFields = $('#scheduleFields');
+  const scheduleCard = $('#scheduleCard');
+  const schedulePreview = $('#schedulePreview');
+
+  // Default callback date to today (or tomorrow) in local YYYY-MM-DD
+  const pad = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  dateEl.min = todayStr;
+  dateEl.value = todayStr;
+
+  function formatScheduleDisplay(dateVal, timeVal) {
+    if (!dateVal || !timeVal) return 'Choose both a date and time for your callback.';
+    const dt = new Date(`${dateVal}T${timeVal}`);
+    if (Number.isNaN(dt.getTime())) return 'Choose a valid date and time.';
+    const dStr = new Intl.DateTimeFormat('en-NG', { weekday:'short', day:'numeric', month:'short', year:'numeric' }).format(dt);
+    const tStr = new Intl.DateTimeFormat('en-NG', { hour:'numeric', minute:'2-digit', hour12:true }).format(dt);
+    return `Callback scheduled for ${dStr} at ${tStr}`;
+  }
+
+  function updateScheduleUI() {
+    const isScheduled = $('input[name="callTiming"]:checked')?.value === 'schedule';
+    scheduleFields.hidden = !isScheduled;
+    dateEl.required = isScheduled;
+    timeEl.required = isScheduled;
+
+    $$('input[name="callTiming"]').forEach(radio => {
+      const box = radio.closest('#scheduleCard') || radio.closest('.timing-option');
+      const active = radio.checked;
+      if (box.id === 'scheduleCard') {
+        box.classList.toggle('border-teal-500', active);
+        box.classList.toggle('bg-teal-50/35', active);
+        box.classList.toggle('ring-2', active);
+        box.classList.toggle('ring-teal-500/15', active);
+        box.classList.toggle('border-slate-200', !active);
+        box.classList.toggle('bg-white', !active);
+      } else {
+        box.classList.toggle('border-teal-500', active);
+        box.classList.toggle('bg-teal-50/40', active);
+        box.classList.toggle('ring-2', active);
+        box.classList.toggle('ring-teal-500/15', active);
+        box.classList.toggle('border-slate-200', !active);
+        box.classList.toggle('bg-white', !active);
+      }
+    });
+
+    if (isScheduled) {
+      schedulePreview.textContent = formatScheduleDisplay(dateEl.value, timeEl.value);
+    }
+  }
+
+  $$('input[name="callTiming"]').forEach(r => r.addEventListener('change', updateScheduleUI));
+  dateEl.addEventListener('change', updateScheduleUI);
+  timeEl.addEventListener('input', updateScheduleUI);
+  $$('.quick-time').forEach(btn => btn.addEventListener('click', () => {
+    timeEl.value = btn.dataset.quickTime;
+    updateScheduleUI();
+  }));
+  updateScheduleUI();
+
+  function parseNigerianPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    let national = digits;
+    if (national.startsWith('234') && national.length === 13) national = national.slice(3);
+    else if (national.startsWith('0') && national.length === 11) national = national.slice(1);
+    if (!/^[789][01]\d{8}$/.test(national)) {
+      if (/^\d{10}$/.test(national)) {
+        return {
+          valid: true,
+          formatted: `+234 ${national.slice(0,3)} ${national.slice(3,6)} ${national.slice(6)}`,
+          masked: `+234 •••••• ${national.slice(6)}`
+        };
+      }
+      return { valid: false };
+    }
+    return {
+      valid: true,
+      formatted: `+234 ${national.slice(0,3)} ${national.slice(3,6)} ${national.slice(6)}`,
+      masked: `+234 •••••• ${national.slice(6)}`
+    };
+  }
+
+  function showError(id, msg) {
+    const el = $('#' + id);
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+
+  function mapWorkspaceTreatment(val) {
+    if (val === 'Braces') return 'Braces';
+    if (val === 'Teeth whitening') return 'Whitening';
+    if (val === 'Dental implants') return 'Implants';
+    return 'Other';
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let ok = true;
+
+    const fullName = fullNameEl.value.trim();
+    if (fullName.length < 2) {
+      showError('fullNameError', 'Please enter your full name.');
+      ok = false;
+    } else showError('fullNameError', '');
+
+    const phone = parseNigerianPhone(mobileEl.value);
+    if (!phone.valid) {
+      showError('mobileNumberError', 'Enter a valid 10-digit Nigerian mobile number (e.g. 803 123 4567).');
+      ok = false;
+    } else showError('mobileNumberError', '');
+
+    const email = emailEl.value.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError('emailAddressError', 'Please enter a valid email address.');
+      ok = false;
+    } else showError('emailAddressError', '');
+
+    const treatment = treatmentEl.value;
+    if (!treatment) {
+      showError('treatmentError', 'Please choose a treatment option.');
+      ok = false;
+    } else showError('treatmentError', '');
+
+    const customerMessage = messageEl.value.trim();
+    if (customerMessage.length < 5) {
+      showError('enquiryMessageError', 'Please briefly type your enquiry so our AI assistant can prepare before calling.');
+      ok = false;
+    } else showError('enquiryMessageError', '');
+
+    const timing = $('input[name="callTiming"]:checked')?.value || 'asap';
+    let scheduledText = 'Within 5 minutes (as soon as possible)';
+    let shortSchedule = 'As soon as possible';
+    if (timing === 'schedule') {
+      if (!dateEl.value || !timeEl.value) {
+        showError('scheduleError', 'Please select both a callback date and time.');
+        ok = false;
+      } else {
+        const dt = new Date(`${dateEl.value}T${timeEl.value}`);
+        if (Number.isNaN(dt.getTime())) {
+          showError('scheduleError', 'Please choose a valid callback date and time.');
+          ok = false;
+        } else {
+          showError('scheduleError', '');
+          const dLabel = new Intl.DateTimeFormat('en-NG', { day:'numeric', month:'short' }).format(dt);
+          const tLabel = new Intl.DateTimeFormat('en-NG', { hour:'numeric', minute:'2-digit', hour12:true }).format(dt);
+          scheduledText = `${dLabel} · ${tLabel} WAT`;
+          shortSchedule = `${dLabel} at ${tLabel}`;
+        }
+      }
+    } else {
+      showError('scheduleError', '');
+    }
+
+    if (!consentEl.checked) {
+      showError('consentError', 'Please confirm that HappySmile may call you regarding this enquiry.');
+      ok = false;
+    } else showError('consentError', '');
+
+    if (!ok) return;
+
+    const initials = fullName.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || 'PT';
+    const existing = JSON.parse(localStorage.getItem('happysmile_demo_enquiries') || '[]');
+    const nextNum = 1075 + existing.length;
+    const enquiryId = `HS-${nextNum}`;
+    const nowTime = new Intl.DateTimeFormat('en-NG', { hour:'numeric', minute:'2-digit', hour12:true }).format(new Date());
+    const nowSort = new Date().getHours() * 100 + new Date().getMinutes();
+
+    const record = timing === 'schedule'
+      ? {
+          id: enquiryId,
+          name: fullName,
+          initials,
+          phone: phone.masked,
+          email,
+          customerMessage,
+          interest: mapWorkspaceTreatment(treatment),
+          received: nowTime,
+          receivedSort: nowSort,
+          callStatus: 'Scheduled · Not attempted',
+          callShort: 'Scheduled',
+          bookingStatus: 'Not booked',
+          queue: 'ai',
+          reason: 'Customer scheduled callback',
+          reasonDetail: `Patient submitted the enquiry form requesting a callback on ${shortSchedule}. The AI will read their message first before placing the scheduled call.`,
+          priority: 8,
+          owner: 'AI assistant',
+          ownerGroup: 'AI assistant',
+          dueLabel: scheduledText,
+          dueState: 'later',
+          dueSort: 8,
+          actionTitle: 'AI callback scheduled',
+          actionDesc: 'The AI assistant will read the written enquiry and call at the customer-selected date and time.',
+          request: { request: `Enquiry: ${treatment}`, channel: 'Phone call / Email', time: scheduledText, expectation: 'AI callback' },
+          summary: `Submitted enquiry for ${treatment.toLowerCase()} ("${customerMessage}") and scheduled an AI callback for ${shortSchedule}.`,
+          next: 'AI assistant will review the enquiry message and place the scheduled call.',
+          timeline: [[nowTime, 'Enquiry form submitted'], [nowTime, `AI callback scheduled · ${shortSchedule}`]],
+          transcript: [],
+          notes: [],
+          dueTime: scheduledText,
+          appointment: null,
+          callbackTime: scheduledText
+        }
+      : {
+          id: enquiryId,
+          name: fullName,
+          initials,
+          phone: phone.masked,
+          email,
+          customerMessage,
+          interest: mapWorkspaceTreatment(treatment),
+          received: nowTime,
+          receivedSort: nowSort,
+          callStatus: 'Scheduled · Immediate AI call',
+          callShort: 'Scheduled',
+          bookingStatus: 'Not booked',
+          queue: 'ai',
+          reason: 'Customer scheduled callback',
+          reasonDetail: 'Patient requested an immediate call (within 5 minutes) via the enquiry form. HappySmile AI reads the written enquiry first before dialing.',
+          priority: 7,
+          owner: 'AI assistant',
+          ownerGroup: 'AI assistant',
+          dueLabel: 'Within 5 min',
+          dueState: 'soon',
+          dueSort: 1,
+          actionTitle: 'Immediate AI call queued',
+          actionDesc: 'The AI assistant is reviewing the written enquiry and placing an automated call within 5 minutes.',
+          request: { request: `Enquiry: ${treatment}`, channel: 'Phone call / Email', time: 'As soon as possible (within 5 min)', expectation: 'Immediate AI callback' },
+          summary: `Submitted enquiry for ${treatment.toLowerCase()} ("${customerMessage}") requesting an immediate AI voice callback.`,
+          next: 'AI assistant will review the message and place the call within 5 minutes.',
+          timeline: [[nowTime, 'Enquiry form submitted'], [nowTime, 'Immediate AI call queued']],
+          transcript: [],
+          notes: [],
+          dueTime: 'Within 5 min',
+          appointment: null,
+          callbackTime: 'Within 5 min'
+        };
+
+    try {
+      existing.push(record);
+      localStorage.setItem('happysmile_demo_enquiries', JSON.stringify(existing));
+    } catch {}
+
+    $('#confirmId').textContent = `Enquiry ${enquiryId}`;
+    $('#confirmSubtitle').textContent = timing === 'schedule'
+      ? `Thank you, ${fullName}. HappySmile's AI voice assistant will review your message and call you on ${shortSchedule}.`
+      : `Thank you, ${fullName}. HappySmile's AI voice assistant is reviewing your message and will call your number within five minutes.`;
+    $('#summaryName').textContent = fullName;
+    $('#summaryPhone').textContent = phone.formatted;
+    $('#summaryEmail').textContent = email;
+    $('#summaryTreatment').textContent = treatment;
+    $('#summaryTiming').textContent = scheduledText;
+    $('#summaryMessage').textContent = customerMessage;
+    $('#summaryAgentNote').textContent = `HappySmile AI reads your message ("${customerMessage}") before dialing ${phone.formatted} (or sending a follow-up to ${email}) regarding "${treatment}", using your selected timing (${scheduledText}).`;
+
+    $('#formView').hidden = true;
+    $('#confirmView').hidden = false;
+  });
+
+  $('#anotherBtn').addEventListener('click', () => {
+    form.reset();
+    dateEl.value = todayStr;
+    timeEl.value = '10:00';
+    ['fullNameError','mobileNumberError','emailAddressError','treatmentError','enquiryMessageError','scheduleError','consentError'].forEach(id => showError(id, ''));
+    updateScheduleUI();
+    $('#confirmView').hidden = true;
+    $('#formView').hidden = false;
+    fullNameEl.focus();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1658 @@
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive illustrative HappySmile staff dashboard prototype for managing AI-assisted patient enquiries.">
+<title>HappySmile Clinic | Patient Enquiry Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          display: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        },
+        boxShadow: {
+          card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.04)',
+          elevated: '0 12px 36px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04)',
+        }
+      }
+    }
+  };
+</script>
+<style>
+  [hidden] { display: none !important; }
+  html, body {
+    overflow-x: clip;
+  }
+  body {
+    background-color: #f4f7f8;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(20, 184, 166, 0.07) 0px, transparent 42%),
+      radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.05) 0px, transparent 38%);
+    color: #0f172a;
+  }
+  .workspace:not(.detail-open) .detail { display: none; }
+  .workspace.detail-open .queue { display: none; }
+  .workspace.detail-open .detail { display: flex; }
+  .modal-backdrop { display: none; }
+  .modal-backdrop.open { display: flex; }
+  .toast {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .tab {
+    position: relative;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .tab.active {
+    color: #0f766e;
+  }
+  @media (min-width: 1024px) {
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      border-radius: 9999px;
+      background-color: #0d9488;
+    }
+  }
+  tbody tr.selected {
+    background-color: rgba(240, 253, 250, 0.9);
+    box-shadow: inset 3px 0 0 #0d9488;
+  }
+  .timeline-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 24px;
+    bottom: -4px;
+    width: 1.5px;
+    background: #e2e8f0;
+  }
+  select.custom-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    padding-right: 2rem;
+    appearance: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* Subtle custom scrollbar */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+</style>
+</head>
+<body class="min-h-screen font-sans text-slate-900 selection:bg-teal-100 selection:text-teal-900">
+
+<!-- Role Selection Gate -->
+<section id="roleGate" aria-labelledby="gateTitle" class="min-h-screen flex items-center justify-center p-3 sm:p-8 bg-[radial-gradient(circle_at_12%_12%,rgba(20,184,166,0.12),transparent_36%),radial-gradient(circle_at_88%_88%,rgba(59,130,246,0.10),transparent_34%)]">
+  <div class="w-full max-w-3xl bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-8 lg:p-10 shadow-elevated">
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
+      <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-md shadow-teal-600/25 shrink-0" data-icon="brand-logo" aria-hidden="true"></div>
+        <div class="min-w-0">
+          <div class="font-display text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">HappySmile Clinic</div>
+          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mt-1.5">Patient Enquiry Workspace</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 max-w-full">
+        <a href="patient-enquiry-form.html" class="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 hover:bg-teal-100/80 px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-teal-800 whitespace-nowrap transition-colors">
+          <span data-icon="arrow-left" aria-hidden="true"></span>
+          <span>Patient enquiry form</span>
+        </a>
+        <div class="inline-flex items-center gap-2 rounded-full bg-slate-50 border border-slate-200/80 px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 max-w-full">
+          <span class="relative flex h-2 w-2 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 min-w-0"><span class="shrink-0" data-icon="sparkles" aria-hidden="true"></span> <span class="truncate">Powered by HappySmile AI</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-2.5">
+      <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">
+        AI-assisted enquiry management
+      </div>
+      <h1 id="gateTitle" class="font-display text-2xl sm:text-[32px] font-extrabold tracking-tight text-slate-900 leading-tight">
+        Welcome to HappySmile Clinic
+      </h1>
+      <p class="text-sm sm:text-[15px] text-slate-500 max-w-xl leading-relaxed">
+        Manage patient enquiries, AI voice calls, appointment requests, and clinical team handoffs in one unified workspace.
+      </p>
+    </div>
+
+    <div class="h-px bg-gradient-to-r from-slate-200 via-slate-200/70 to-transparent my-5 sm:my-7"></div>
+
+    <div class="flex items-start justify-between gap-3 sm:gap-4 mb-4">
+      <div class="min-w-0">
+        <h2 class="font-display text-base font-bold text-slate-900">Choose a demo workspace</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Continue as a sample employee to explore their role-specific dashboard.</p>
+      </div>
+      <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold tracking-widest text-slate-500 uppercase shrink-0">Demo</span>
+    </div>
+
+    <div class="grid gap-3">
+      <button class="role-card group flex items-start sm:items-center gap-3 sm:gap-4 w-full p-3.5 sm:p-5 text-left bg-white border border-slate-200/90 rounded-2xl transition-all duration-150 hover:border-teal-300 hover:bg-teal-50/30 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30" type="button" data-role="lead">
+        <span class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 grid place-items-center shrink-0 transition-colors group-hover:bg-teal-600 group-hover:text-white group-hover:border-teal-600" data-icon="users" aria-hidden="true"></span>
+        <span class="flex flex-col min-w-0 flex-1">
+          <strong class="text-sm font-bold text-slate-900">Reception lead</strong>
+          <span class="text-xs text-slate-500 mt-0.5 leading-relaxed">Triage unassigned enquiries, assign follow-ups to reception staff, and track handoffs to the dental team.</span>
+          <small class="flex items-start sm:items-center gap-1.5 text-[11px] font-medium text-slate-400 mt-2 min-w-0">
+            <span class="shrink-0 mt-0.5 sm:mt-0" data-icon="mail" aria-hidden="true"></span>
+            <span class="min-w-0 break-words">Ngozi Okafor · <span class="inline-block">ngozi@happysmile.com</span></span>
+          </small>
+        </span>
+        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-50 text-slate-400 grid place-items-center shrink-0 mt-1 sm:mt-0 transition-all group-hover:bg-teal-100 group-hover:text-teal-700 group-hover:translate-x-0.5" data-icon="arrow-right" aria-hidden="true"></span>
+      </button>
+
+      <button class="role-card group flex items-start sm:items-center gap-3 sm:gap-4 w-full p-3.5 sm:p-5 text-left bg-white border border-slate-200/90 rounded-2xl transition-all duration-150 hover:border-violet-300 hover:bg-violet-50/30 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30" type="button" data-role="dental">
+        <span class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-violet-50 border border-violet-100 text-violet-700 grid place-items-center shrink-0 transition-colors group-hover:bg-violet-600 group-hover:text-white group-hover:border-violet-600" data-icon="stethoscope" aria-hidden="true"></span>
+        <span class="flex flex-col min-w-0 flex-1">
+          <strong class="text-sm font-bold text-slate-900">Dental lead</strong>
+          <span class="text-xs text-slate-500 mt-0.5 leading-relaxed">Review clinical questions, handle or assign them to a dentist, and send guidance back to reception.</span>
+          <small class="flex items-start sm:items-center gap-1.5 text-[11px] font-medium text-slate-400 mt-2 min-w-0">
+            <span class="shrink-0 mt-0.5 sm:mt-0" data-icon="mail" aria-hidden="true"></span>
+            <span class="min-w-0 break-words">Dr. Amara Nwosu · <span class="inline-block">amara@happysmile.com</span></span>
+          </small>
+        </span>
+        <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-50 text-slate-400 grid place-items-center shrink-0 mt-1 sm:mt-0 transition-all group-hover:bg-violet-100 group-hover:text-violet-700 group-hover:translate-x-0.5" data-icon="arrow-right" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="mt-5 sm:mt-6 flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200/70 px-3.5 py-3 text-[11px] text-slate-500 leading-relaxed">
+      <span class="text-slate-400 shrink-0 mt-0.5" data-icon="shield-check" aria-hidden="true"></span>
+      <p><strong class="font-semibold text-slate-700">Prototype note:</strong> Role selection is for demonstration only. In a live product, an employee's authenticated account and assigned permissions would determine which workspace they can access.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Main Workspace -->
+<div id="appShell" class="min-h-screen flex flex-col" hidden>
+  <header class="sticky top-0 z-30 h-14 sm:h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-2.5 min-[375px]:px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-2 sm:gap-4">
+    <div class="flex items-center gap-1.5 min-[375px]:gap-2 sm:gap-3 min-w-0">
+      <div class="w-7 h-7 min-[375px]:w-8 min-[375px]:h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white grid place-items-center shadow-sm shadow-teal-600/20 shrink-0" data-icon="brand-logo" aria-hidden="true"></div>
+      <div class="min-w-0">
+        <div class="font-display font-extrabold text-[13px] min-[375px]:text-[15px] sm:text-[17px] tracking-tight text-slate-900 leading-none truncate">HappySmile Clinic</div>
+        <div class="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400 mt-1 hidden sm:block">Patient Enquiry Workspace</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <div class="hidden lg:inline-flex items-center gap-2 rounded-full bg-emerald-50/80 border border-emerald-200/70 px-3 py-1.5 text-[11px] font-semibold text-emerald-800">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.18)]"></span>
+        AI Voice Agent Active
+      </div>
+      <button id="headerSwitchRoleBtn" type="button" class="inline-flex items-center gap-1 sm:gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 px-2 min-[375px]:px-2.5 sm:px-3 py-1.5 min-h-[36px] text-[11px] sm:text-xs font-semibold text-slate-700 whitespace-nowrap transition-colors">
+        <span data-icon="arrow-left" aria-hidden="true"></span>
+        <span>Switch role</span>
+      </button>
+
+      <div class="account-wrap relative">
+        <button id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu" class="inline-flex items-center gap-2 sm:gap-2.5 rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-50 p-1 sm:px-2 sm:py-1.5 min-h-[36px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30">
+          <span class="avatar w-8 h-8 rounded-full bg-teal-50 border border-teal-200/80 text-teal-700 grid place-items-center shrink-0" aria-hidden="true" data-icon="user"></span>
+          <span class="hidden sm:flex flex-col items-start text-left">
+            <span id="accountName" class="text-xs font-bold text-slate-800 leading-tight">Ngozi Okafor</span>
+            <span id="accountBadgeRole" class="text-[10px] font-medium text-slate-400 leading-tight">Reception lead</span>
+          </span>
+          <span class="text-slate-400 hidden sm:inline-flex" data-icon="chevron-down" aria-hidden="true"></span>
+        </button>
+
+        <div id="accountMenu" hidden class="absolute right-0 top-[calc(100%+8px)] w-60 max-w-[calc(100vw-24px)] bg-white border border-slate-200/90 rounded-2xl p-2 shadow-elevated z-40">
+          <div class="px-3 py-2.5 border-b border-slate-100 mb-1.5">
+            <strong id="accountFullName" class="block text-xs font-bold text-slate-900">Ngozi Okafor</strong>
+            <span id="accountRole" class="inline-flex items-center mt-1 rounded-full bg-teal-50 text-teal-700 px-2 py-0.5 text-[10px] font-semibold">Reception lead</span>
+            <span id="accountEmail" class="block text-[11px] text-slate-400 mt-1 truncate">ngozi@happysmile.com</span>
+          </div>
+          <button id="switchRoleBtn" type="button" class="flex items-center gap-2.5 w-full rounded-xl px-3 py-2.5 sm:py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-teal-700 transition-colors">
+            <span class="text-slate-400" data-icon="repeat" aria-hidden="true"></span>
+            <span>Switch demo role</span>
+          </button>
+          <button id="logoutBtn" type="button" class="flex items-center gap-2.5 w-full rounded-xl px-3 py-2.5 sm:py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors mt-0.5">
+            <span data-icon="log-out" aria-hidden="true"></span>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-10 py-4 sm:py-7">
+    <!-- Page Head -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 sm:mb-6">
+      <div class="min-w-0">
+        <h1 id="dashboardTitle" class="font-display text-xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Reception lead dashboard</h1>
+        <p id="dashboardSubtitle" class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">Triage unassigned reception follow-ups, assign work to your team, and monitor handoffs to the dental lead.</p>
+      </div>
+      <div id="todayDate" aria-label="Today" class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 self-start sm:self-auto max-w-full rounded-2xl sm:rounded-full bg-white border border-slate-200/90 px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 shadow-sm"></div>
+    </div>
+
+    <!-- KPI Metric Cards -->
+    <section aria-label="Today's enquiry overview" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-3.5 mb-4 sm:mb-5">
+      <div class="metric group bg-white border border-slate-200/80 border-t-[3px] border-t-teal-500 rounded-2xl p-3.5 sm:p-4 shadow-card flex items-start gap-3 sm:gap-3.5 transition-all hover:shadow-md">
+        <span id="metricIcon1" class="metricicon w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-teal-50 text-teal-700 grid place-items-center shrink-0 mt-0.5" data-icon="inbox" aria-hidden="true"></span>
+        <span class="min-w-0 flex-1">
+          <span id="metricLabel1" class="block text-xs font-semibold text-slate-500 leading-snug">Reception follow-ups</span>
+          <span id="metricAll" class="block font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">0</span>
+          <span id="metricFoot1" class="block text-[11px] text-slate-400 leading-snug mt-0.5">Open customer actions owned by reception</span>
+        </span>
+      </div>
+
+      <div class="metric group bg-white border border-slate-200/80 border-t-[3px] border-t-amber-500 rounded-2xl p-3.5 sm:p-4 shadow-card flex items-start gap-3 sm:gap-3.5 transition-all hover:shadow-md">
+        <span id="metricIcon2" class="metricicon w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-50 text-amber-700 grid place-items-center shrink-0 mt-0.5" data-icon="clipboard" aria-hidden="true"></span>
+        <span class="min-w-0 flex-1">
+          <span id="metricLabel2" class="block text-xs font-semibold text-slate-500 leading-snug">Needs assignment</span>
+          <span id="metricAttention" class="block font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">0</span>
+          <span id="metricFoot2" class="block text-[11px] text-slate-400 leading-snug mt-0.5">Waiting for a reception staff owner</span>
+        </span>
+      </div>
+
+      <div class="metric group bg-white border border-slate-200/80 border-t-[3px] border-t-sky-500 rounded-2xl p-3.5 sm:p-4 shadow-card flex items-start gap-3 sm:gap-3.5 transition-all hover:shadow-md">
+        <span id="metricIcon3" class="metricicon w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-sky-50 text-sky-700 grid place-items-center shrink-0 mt-0.5" data-icon="phone-clock" aria-hidden="true"></span>
+        <span class="min-w-0 flex-1">
+          <span id="metricLabel3" class="block text-xs font-semibold text-slate-500 leading-snug">With dental lead</span>
+          <span id="metricAI" class="block font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">0</span>
+          <span id="metricFoot3" class="block text-[11px] text-slate-400 leading-snug mt-0.5">Clinical questions awaiting dental review</span>
+        </span>
+      </div>
+
+      <div class="metric group bg-white border border-slate-200/80 border-t-[3px] border-t-emerald-500 rounded-2xl p-3.5 sm:p-4 shadow-card flex items-start gap-3 sm:gap-3.5 transition-all hover:shadow-md">
+        <span id="metricIcon4" class="metricicon w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 text-emerald-700 grid place-items-center shrink-0 mt-0.5" data-icon="calendar-check" aria-hidden="true"></span>
+        <span class="min-w-0 flex-1">
+          <span id="metricLabel4" class="block text-xs font-semibold text-slate-500 leading-snug">Bookings confirmed</span>
+          <span id="metricBooked" class="block font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">0</span>
+          <span id="metricFoot4" class="block text-[11px] text-slate-400 leading-snug mt-0.5">Confirmed in the clinic calendar</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- Workspace Area -->
+    <section class="workspace" aria-label="Enquiry management workspace">
+      <!-- Queue Panel -->
+      <section class="queue bg-white border border-slate-200/85 rounded-2xl shadow-card flex flex-col overflow-hidden min-h-[540px] sm:min-h-[640px]" aria-label="Enquiry queue">
+        <div class="px-3.5 sm:px-5 pt-4 sm:pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
+              <h2 id="queueTitle" class="font-display text-base font-bold text-slate-900">All enquiries</h2>
+              <span id="queueCount" class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">0 enquiries</span>
+            </div>
+          </div>
+          <div id="roleTabs" class="flex flex-wrap items-center gap-1.5 lg:gap-x-5 lg:gap-y-1 pb-3 lg:pb-0 lg:border-b border-slate-200/80 mt-3 sm:mt-3.5" role="tablist" aria-label="Work views"></div>
+        </div>
+
+        <!-- Filter Toolbar -->
+        <div id="filterToolbar" class="px-3.5 sm:px-5 py-3 sm:py-3.5 grid grid-cols-1 min-[375px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 bg-slate-50/40 border-y lg:border-t-0 border-slate-200/70">
+          <label class="min-[375px]:col-span-2 sm:col-span-1 flex items-center gap-2 h-10 sm:h-9 px-3 rounded-xl border border-slate-200 bg-white text-slate-400 w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/15 transition-all">
+            <span data-icon="search" aria-hidden="true"></span>
+            <span class="sr-only">Search enquiries</span>
+            <input id="searchInput" type="search" placeholder="Search name, phone or ID" autocomplete="off" class="w-full min-w-0 bg-transparent border-0 outline-none text-base sm:text-xs font-medium text-slate-800 placeholder:text-slate-400">
+          </label>
+
+          <label class="sr-only" for="treatmentFilter">Filter by treatment</label>
+          <select id="treatmentFilter" class="custom-select w-full sm:w-auto min-w-0 h-10 sm:h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] sm:text-xs font-semibold text-slate-600 hover:border-slate-300 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <option value="">Treatment: All</option>
+            <option>Braces</option>
+            <option>Implants</option>
+            <option>Whitening</option>
+            <option>Other</option>
+          </select>
+
+          <label class="sr-only" for="reasonFilter">Filter by follow-up reason</label>
+          <select id="reasonFilter" class="custom-select w-full sm:w-auto min-w-0 h-10 sm:h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] sm:text-xs font-semibold text-slate-600 hover:border-slate-300 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <option value="">Reason: All</option>
+            <option value="Human requested">Human requested</option>
+            <option value="Booking not confirmed">Booking not confirmed</option>
+            <option value="Clinical response ready">Dental guidance ready</option>
+            <option value="Approved information unavailable">Missing fee / info</option>
+            <option value="Unreachable after 2 attempts">No answer (2 tries)</option>
+            <option value="Clinical question">Clinical question</option>
+          </select>
+
+          <label class="sr-only" for="ownerFilter">Filter by assignee</label>
+          <select id="ownerFilter" class="custom-select w-full sm:w-auto min-w-0 h-10 sm:h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] sm:text-xs font-semibold text-slate-600 hover:border-slate-300 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <option value="">Assigned to: Anyone</option>
+          </select>
+
+          <label class="sr-only" for="urgencyFilter">Filter by urgency</label>
+          <select id="urgencyFilter" class="custom-select w-full sm:w-auto min-w-0 h-10 sm:h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] sm:text-xs font-semibold text-slate-600 hover:border-slate-300 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <option value="">Urgency: Any</option>
+            <option value="overdue">Overdue now</option>
+            <option value="soon">Due within 1 hr</option>
+            <option value="later">Due later today</option>
+          </select>
+
+          <label class="sr-only" for="sortFilter">Sort enquiries</label>
+          <select id="sortFilter" class="custom-select w-full sm:w-auto min-w-0 h-10 sm:h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] sm:text-xs font-semibold text-slate-600 hover:border-slate-300 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all">
+            <option value="due">Sort: Most urgent first</option>
+            <option value="newest">Sort: Newest enquiry</option>
+            <option value="oldest">Sort: Oldest enquiry</option>
+          </select>
+
+          <button id="clearFiltersBtn" type="button" hidden class="min-[375px]:col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 h-10 sm:h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-rose-600 transition-colors">
+            <span data-icon="x" aria-hidden="true"></span>
+            <span>Clear</span>
+          </button>
+        </div>
+
+        <!-- Table & Mobile Cards -->
+        <div class="flex-1 overflow-auto min-h-[320px]">
+          <table aria-label="Enquiries list" class="hidden lg:table w-full border-collapse table-fixed min-w-[840px]">
+            <colgroup>
+              <col style="width:17%">
+              <col style="width:10%">
+              <col style="width:14%">
+              <col style="width:18%">
+              <col style="width:13%">
+              <col style="width:14%">
+              <col style="width:14%">
+            </colgroup>
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-400 sticky top-0 z-10 backdrop-blur-sm">
+                <th class="py-3 px-3 text-left">Customer</th>
+                <th class="py-3 px-2.5 text-left">Treatment</th>
+                <th class="py-3 px-2.5 text-left">Call result</th>
+                <th id="statusHeader" class="py-3 px-2.5 text-left">Enquiry status</th>
+                <th class="py-3 px-2.5 text-left">Appointment</th>
+                <th class="py-3 px-2.5 text-left">Next step</th>
+                <th class="py-3 px-3 text-left">Assigned to</th>
+              </tr>
+            </thead>
+            <tbody id="queueRows" class="divide-y divide-slate-100"></tbody>
+          </table>
+
+          <div id="queueCards" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 sm:p-4 bg-slate-50/30" aria-label="Enquiries cards"></div>
+
+          <div id="teamWorkloadView" hidden class="p-3.5 sm:p-5"></div>
+
+          <div id="emptyState" hidden class="py-16 px-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 grid place-items-center mx-auto mb-3" data-icon="inbox" aria-hidden="true"></div>
+            <strong class="block text-sm font-bold text-slate-800">No enquiries found</strong>
+            <span class="block text-xs text-slate-500 mt-1">Try clearing a filter or choosing another work view.</span>
+          </div>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div id="queueFooter" class="px-3.5 sm:px-5 py-3 border-t border-slate-200/80 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-500">
+          <span id="queueFootText" class="font-medium">Showing enquiries</span>
+          <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+            <span id="pageLabel" class="font-medium tabular-nums mr-1">Page 1 of 1</span>
+            <div class="flex items-center gap-1.5">
+              <button id="prevPage" type="button" aria-label="Previous page" disabled class="h-9 w-9 sm:h-8 sm:w-8 rounded-lg border border-slate-200 bg-white text-slate-600 grid place-items-center hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                <span data-icon="chevron-left" aria-hidden="true"></span>
+              </button>
+              <button id="nextPage" type="button" aria-label="Next page" disabled class="h-9 w-9 sm:h-8 sm:w-8 rounded-lg border border-slate-200 bg-white text-slate-600 grid place-items-center hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                <span data-icon="chevron-right" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail Panel -->
+      <aside class="detail bg-white border border-slate-200/85 rounded-2xl shadow-card flex-col overflow-hidden" aria-label="Selected enquiry details" aria-live="polite">
+        <div class="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/70 via-white to-white flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+          <div class="min-w-0">
+            <button id="closeDetailBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 hover:bg-teal-100/80 border border-teal-200/60 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 mb-3 sm:mb-3.5 transition-colors">
+              <span data-icon="arrow-left" aria-hidden="true"></span>
+              <span>Back to enquiries</span>
+            </button>
+            <div class="flex items-center gap-3 sm:gap-3.5">
+              <span id="detailAvatar" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-teal-50 border border-teal-200/70 text-teal-700 font-display font-bold text-base grid place-items-center shrink-0">AO</span>
+              <div class="min-w-0">
+                <div id="detailEyebrow" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Enquiry HS-1048</div>
+                <div id="detailName" class="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight break-words">Adaeze Okafor</div>
+                <div id="detailMeta" class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">+234 •••••• 4821 · Received 10:37 AM</div>
+              </div>
+            </div>
+          </div>
+          <div id="detailBadges" class="flex flex-wrap items-center gap-2 sm:justify-end"></div>
+        </div>
+
+        <div id="detailBody" class="p-4 sm:p-6 flex-1"></div>
+
+        <div class="px-4 sm:px-6 py-3.5 border-t border-slate-200/80 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-slate-500">
+          <span class="inline-flex items-start sm:items-center gap-1.5">
+            <span class="text-teal-600 shrink-0 mt-0.5 sm:mt-0" data-icon="shield-check" aria-hidden="true"></span>
+            <span>Original AI summaries and transcripts are preserved. Staff notes and handoff outcomes are recorded separately.</span>
+          </span>
+          <button id="flagIssueBtn" type="button" class="self-start sm:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-600 transition-colors">
+            <span data-icon="flag" aria-hidden="true"></span>
+            <span>Flag an issue</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <div class="mt-4 flex items-center gap-1.5 text-[11px] text-slate-400">
+      <span data-icon="info" aria-hidden="true"></span>
+      <span>Demo data · Fictional customers and activity</span>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Backdrop -->
+<div id="modalBackdrop" role="presentation" class="modal-backdrop fixed inset-0 bg-slate-900/45 backdrop-blur-sm items-center justify-center p-3 sm:p-4 z-50">
+  <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDescription" class="w-full max-w-lg max-h-[90vh] sm:max-h-[88vh] overflow-auto bg-white border border-slate-200 rounded-2xl shadow-2xl">
+    <div class="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100">
+      <div class="min-w-0">
+        <h3 id="modalTitle" class="font-display text-base font-bold text-slate-900">Dialog</h3>
+        <p id="modalDescription" class="text-xs text-slate-500 mt-1 leading-relaxed"></p>
+      </div>
+      <button id="modalClose" type="button" aria-label="Close dialog" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 grid place-items-center transition-colors shrink-0">
+        <span data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+    <form id="modalForm">
+      <div id="modalBody" class="px-4 sm:px-6 py-4 sm:py-5 grid gap-3.5 sm:gap-4"></div>
+      <div class="flex flex-wrap items-center justify-end gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl">
+        <button id="modalCancel" type="button" class="px-3.5 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors">Cancel</button>
+        <button id="modalSubmit" type="submit" class="px-4 py-2.5 sm:py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs font-semibold text-white shadow-sm transition-colors">Save</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite" class="toast fixed left-3 right-3 sm:left-auto sm:right-5 bottom-4 sm:bottom-5 z-[80] max-w-md inline-flex items-center gap-2.5 rounded-xl bg-slate-900 text-white px-4 py-3 text-xs font-semibold shadow-xl border border-slate-700/60"></div>
+
+<script>
+(() => {
+  const $ = (selector, root=document) => root.querySelector(selector);
+  const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+  const iconPaths = {
+    'brand-logo':'<path d="M7 4.5C5.2 4.5 4 6 4 8c0 2.7 1.3 4.3 2 7.5.4 1.8.8 4 2.2 4 1.2 0 1.6-1.9 2.3-3.4.4-.9 1-.9 1.5-.9s1.1 0 1.5.9c.7 1.5 1.1 3.4 2.3 3.4 1.4 0 1.8-2.2 2.2-4 .7-3.2 2-4.8 2-7.5 0-2-1.2-3.5-3-3.5-1.4 0-2.5.8-3.8 1.2a4.3 4.3 0 0 1-2.4 0C9.5 5.3 8.4 4.5 7 4.5Z"/>',
+    inbox:'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    clipboard:'<rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+    'clipboard-check':'<rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    'phone-clock':'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/><circle cx="17.5" cy="6.5" r="4.5"/><path d="M17.5 4.5v2l1.3.8"/>',
+    calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    'calendar-check':'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+    'calendar-clock':'<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4M8 2v4M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1.5 1"/>',
+    copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    'user-check':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+    'user-plus':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>',
+    user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    building:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    'arrow-left':'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    'arrow-right':'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    'phone-call':'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/><path d="M14.05 2a9 9 0 0 1 8 7.94"/><path d="M14.05 6A5 5 0 0 1 18 10"/>',
+    'phone-check':'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/><path d="m16 6 2 2 4-4"/>',
+    'phone-off':'<path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" y1="2" x2="2" y2="22"/>',
+    'alert-circle':'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+    'alert-triangle':'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    check:'<polyline points="20 6 9 17 4 12"/>',
+    'check-circle':'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    'message-square':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+    'chevron-left':'<path d="m15 18-6-6 6-6"/>',
+    'chevron-right':'<path d="m9 18 6-6-6-6"/>',
+    stethoscope:'<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>',
+    bot:'<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+    sparkles:'<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4M19 17v4M3 5h4M17 19h4"/>',
+    'shield-check':'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+    x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    'log-out':'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    'file-text':'<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>',
+    info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+  };
+
+  function icon(name, size=15, cls=''){
+    return `<svg class="shrink-0 ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]||iconPaths.user}</svg>`;
+  }
+
+  function hydrateIcons(root=document){
+    $$('[data-icon]', root).forEach(el => {
+      let size = 15;
+      if (el.dataset.icon === 'brand-logo') size = 21;
+      else if (el.classList.contains('metricicon')) size = 20;
+      else if (el.closest('.role-card')) size = el.dataset.icon === 'mail' ? 12 : el.dataset.icon === 'arrow-right' ? 16 : 20;
+      else if (el.dataset.icon === 'sparkles' || el.dataset.icon === 'shield-check' || el.dataset.icon === 'info') size = 13;
+      el.innerHTML = icon(el.dataset.icon, size);
+    });
+  }
+  hydrateIcons();
+
+  // Fixed demonstration clock in West Africa Time (WAT), per the portfolio prototype review.
+  // A live clinic deployment must use the clinic's configured local timezone.
+  const snapshotNow = new Date('2026-12-01T11:03:00+01:00');
+  const todayText = new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(snapshotNow);
+  $('#todayDate').innerHTML = `${icon('calendar', 13, 'text-teal-600')}<span>${esc(todayText)}</span><span class="text-slate-300">·</span>${icon('clock', 13, 'text-slate-400')}<span>11:03 AM WAT</span>`;
+
+  // All records are fictional. The prototype clock is shown in WAT; production should use the clinic site timezone.
+  const records = [
+    {id:'HS-1048',name:'Adaeze Okafor',initials:'AO',phone:'+234 •••••• 4821',interest:'Braces',received:'10:37 AM',receivedSort:1037,callStatus:'Call answered · 3m 18s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Asked whether a previous tooth extraction affects her suitability for braces. This requires assessment by a qualified dental professional; reception should not provide clinical advice.',priority:1,owner:'Dr. Amara Nwosu',ownerGroup:'Dental team',dueLabel:'Due in 27 min',dueState:'soon',dueSort:1,actionTitle:'Assign clinical follow-up',actionDesc:'Assign a qualified dental professional to review the question and contact the customer. The requested callback time was not specified.',request:{request:'Clinical guidance',channel:'Phone call',time:'Not specified',expectation:'Follow-up from dental team'},summary:'Asked about braces and whether a previous tooth extraction affects suitability. The assistant did not make a clinical assessment and explained that a dental professional would need to advise. The customer agreed to a follow-up.',next:'Clinical team to review the question and arrange a phone follow-up.',timeline:[['10:37 AM','Enquiry received'],['10:40 AM','AI call answered'],['10:43 AM','Clinical handoff created']],transcript:[['AI assistant',"I'm HappySmile's AI assistant. I'm calling about your braces enquiry. Is now a good time?",'10:40 AM'],['Prospective patient','Yes. I had a tooth removed previously. Can I still get braces?','10:41 AM'],['AI assistant',"That depends on a dental assessment. I shouldn't assess your individual suitability, but I can pass your question to our dental team.",'10:42 AM'],['Prospective patient','Yes, please ask them to call me.','10:43 AM'],['AI assistant',"Certainly. I've recorded your request for a call from the dental team. They will follow up using the number you provided.",'10:43 AM']],notes:[],dueTime:'11:10 AM WAT',appointment:null},
+    {id:'HS-1044',name:'Bolanle Bakare',initials:'BB',phone:'+234 •••••• 7610',interest:'Implants',received:'10:24 AM',receivedSort:1024,callStatus:'Call answered · 2m 04s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Human requested',reasonDetail:'The customer explicitly asked to speak with a member of the clinic team. The AI acknowledged the request and created a human follow-up.',priority:0,owner:null,ownerGroup:'Reception',dueLabel:'Overdue by 8 min',dueState:'overdue',dueSort:0,actionTitle:'Call the customer',actionDesc:'The customer requested a human team member. Call them back and record the outcome.',request:{request:'Speak to a person',channel:'Phone call',time:'As soon as possible',expectation:'Human callback'},summary:'Enquired about dental implants. During the call, the customer asked to speak directly with a person before discussing next steps. No appointment was booked.',next:'Reception to call the customer and record the outcome.',timeline:[['10:24 AM','Enquiry received'],['10:27 AM','AI call answered'],['10:29 AM','Human request recorded']],transcript:[['AI assistant',"I'm HappySmile's AI assistant. I'm calling about your implant enquiry. Is now a good time?",'10:27 AM'],['Prospective patient','I would rather speak to someone at the clinic.','10:28 AM'],['AI assistant',"Of course. I'll ask a member of our team to contact you. Is now the best time for them to call?",'10:28 AM'],['Prospective patient','Yes, please.','10:29 AM'],['AI assistant',"I've recorded your request for a team member to call you.",'10:29 AM']],notes:[],dueTime:'10:45 AM WAT',appointment:null},
+    {id:'HS-1062',name:'Seyi Ogunleye',initials:'SO',phone:'+234 •••••• 5219',interest:'Braces',received:'10:18 AM',receivedSort:1018,callStatus:'Call answered · 3m 09s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical response ready',reasonDetail:'The dental lead has reviewed the question about starting braces after a recent scaling and recorded guidance for reception to share with the customer.',priority:1,owner:null,ownerGroup:'Reception',dueLabel:'Due in 9 min',dueState:'soon',dueSort:1,actionTitle:"Share the dental lead's response",actionDesc:'Contact the customer, communicate the approved clinical guidance, and offer a consultation slot.',request:{request:'Clinical guidance follow-up',channel:'Phone call',time:'Morning preferred',expectation:'Dental review completed; reception follow-up'},summary:'Asked whether recent teeth scaling affects starting braces. The dental lead reviewed the case and cleared the patient for an initial orthodontic assessment.',next:'Reception to call the customer with the approved dental guidance.',timeline:[['10:18 AM','Enquiry received'],['10:21 AM','Clinical handoff created'],['10:44 AM','Dr. Amara Nwosu recorded review'],['10:44 AM','Returned to reception']],transcript:[['Prospective patient','I had scaling and polishing last week. Can I start braces this month?','10:20 AM'],['AI assistant',"I'll have our dental team confirm that for you and call you back.",'10:21 AM']],notes:[{text:'Dental team review: Patient can proceed with orthodontic assessment; recent scaling is ideal before braces placement.',author:'Dr. Amara Nwosu',time:'10:44 AM'}],clinicalResponse:'Patient can proceed with orthodontic assessment; recent scaling is ideal before braces placement.',dueTime:'11:12 AM WAT',appointment:null},
+    {id:'HS-1042',name:'Chinedu Okonkwo',initials:'CO',phone:'+234 •••••• 1904',interest:'Implants',received:'9:51 AM',receivedSort:951,callStatus:'Call answered · 4m 02s',callShort:'Answered',bookingStatus:'Pending confirmation',queue:'needs',reason:'Booking not confirmed',reasonDetail:'The customer selected an available slot, but the clinic scheduling system did not return a confirmed booking. Do not tell the customer the appointment is booked until the system confirms it.',priority:2,owner:'Tunde Adeyemi',ownerGroup:'Reception',dueLabel:'Due in 12 min',dueState:'soon',dueSort:2,actionTitle:'Verify the appointment request',actionDesc:'Check the clinic scheduling system. If the slot is available, complete the booking and send confirmation; otherwise contact the customer with alternatives.',request:{request:'Confirm selected appointment',channel:'Phone call / SMS',time:'11:15 AM preferred',expectation:'Appointment confirmation'},summary:'The customer selected a consultation slot for dental implants. The scheduling integration did not return a successful confirmation, so the AI did not tell the customer the appointment was booked.',next:'Reception to verify the slot in the source scheduling system.',timeline:[['9:51 AM','Enquiry received'],['9:54 AM','AI call answered'],['9:56 AM','Slot selected'],['9:57 AM','Confirmation not returned']],transcript:[['AI assistant','I found a consultation slot that may work. Let me check its availability.','9:56 AM'],['Prospective patient','Yes, that time works for me.','9:56 AM'],['AI assistant',"I'm unable to confirm the appointment just yet. I'll have the team verify the slot before sending confirmation.",'9:57 AM']],notes:[{text:'Scheduling system returned no confirmation reference.',author:'System log',time:'9:57 AM'}],dueTime:'11:15 AM WAT',appointment:'Requested slot · Confirmation pending'},
+    {id:'HS-1061',name:'Folake Adeyinka',initials:'FA',phone:'+234 •••••• 8842',interest:'Whitening',received:'9:44 AM',receivedSort:944,callStatus:'Call answered · 2m 18s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Human requested',reasonDetail:'Asked to speak directly with a reception team member about sensitive-teeth whitening packages and weekend slots.',priority:0,owner:'Chidinma Eze',ownerGroup:'Reception',dueLabel:'Overdue by 5 min',dueState:'overdue',dueSort:0,actionTitle:'Call the customer',actionDesc:'Call the customer to discuss gentle whitening options and available weekend slots.',request:{request:'Speak to a person',channel:'Phone call',time:'Before noon',expectation:'Human callback'},summary:'Enquired about teeth whitening for mild sensitivity and asked to speak with reception before picking an appointment.',next:'Chidinma Eze to call the customer and book a suitable slot.',timeline:[['9:44 AM','Enquiry received'],['9:47 AM','AI call answered'],['9:49 AM','Human request recorded']],transcript:[['Prospective patient','Could someone at the desk call me to explain the gentle whitening option and Saturday times?','9:48 AM'],['AI assistant',"Of course. I'll ask our reception team to call you before noon.",'9:49 AM']],notes:[],dueTime:'10:58 AM WAT',appointment:null},
+    {id:'HS-1060',name:'Tobi Adesanya',initials:'TA',phone:'+234 •••••• 3175',interest:'Braces',received:'9:38 AM',receivedSort:938,callStatus:'Call answered · 3m 45s',callShort:'Answered',bookingStatus:'Pending confirmation',queue:'needs',reason:'Booking not confirmed',reasonDetail:'Selected a Saturday morning orthodontic consultation slot, but the calendar integration timed out before returning a booking ID.',priority:2,owner:'Bisi Olatunji',ownerGroup:'Reception',dueLabel:'Due in 22 min',dueState:'soon',dueSort:2,actionTitle:'Verify the appointment request',actionDesc:'Check Saturday morning availability in the clinic calendar and confirm the slot with the customer.',request:{request:'Confirm Saturday slot',channel:'Phone call / SMS',time:'Saturday 10:00 AM',expectation:'Appointment confirmation'},summary:'Customer wants a Saturday braces consultation. The calendar sync timed out when reserving the slot.',next:'Bisi Olatunji to confirm Saturday slot in the clinic calendar.',timeline:[['9:38 AM','Enquiry received'],['9:41 AM','AI call answered'],['9:43 AM','Calendar sync timed out']],transcript:[],notes:[{text:'Calendar API timeout after slot selection.',author:'System log',time:'9:43 AM'}],dueTime:'11:25 AM WAT',appointment:'Requested Sat 10:00 AM · Pending'},
+    {id:'HS-1059',name:'Khadijah Mohammed',initials:'KM',phone:'+234 •••••• 6093',interest:'Implants',received:'9:26 AM',receivedSort:926,callStatus:'Call answered · 3m 27s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical response ready',reasonDetail:'The dental lead reviewed the patient question about controlled diabetes and implant healing and approved scheduling a 30-minute implant scan.',priority:2,owner:'Tunde Adeyemi',ownerGroup:'Reception',dueLabel:'Due in 31 min',dueState:'soon',dueSort:3,actionTitle:"Share the dental lead's response",actionDesc:'Communicate the approved response and offer a 30-minute implant suitability scan.',request:{request:'Clinical guidance follow-up',channel:'Phone call',time:'Today afternoon',expectation:'Dental review completed; reception follow-up'},summary:'Asked if controlled Type 2 diabetes affects implant healing. Dental lead cleared the patient for an implant suitability scan.',next:'Tunde Adeyemi to share the response and book a suitability scan.',timeline:[['9:26 AM','Enquiry received'],['9:30 AM','Clinical handoff created'],['10:15 AM','Dr. Amara Nwosu recorded review'],['10:15 AM','Returned to reception']],transcript:[],notes:[{text:'Dental team review: Controlled diabetes is not a barrier; schedule a 30-minute implant suitability scan with Dr. Kunle Balogun.',author:'Dr. Amara Nwosu',time:'10:15 AM'}],clinicalResponse:'Controlled diabetes is not a barrier; schedule a 30-minute implant suitability scan with Dr. Kunle Balogun.',dueTime:'11:34 AM WAT',appointment:null},
+    {id:'HS-1040',name:'Funke Adebayo',initials:'FA',phone:'+234 •••••• 3387',interest:'Whitening',received:'9:32 AM',receivedSort:932,callStatus:'No answer · 2 attempts',callShort:'No answer',bookingStatus:'Not booked',queue:'needs',reason:'Unreachable after 2 attempts',reasonDetail:'The initial call and one permitted retry were not answered. Automated attempts have stopped. A staff member can decide whether a different follow-up approach is appropriate.',priority:4,owner:null,ownerGroup:'Reception',dueLabel:'Due in 52 min',dueState:'soon',dueSort:4,actionTitle:'Review contact and follow up',actionDesc:'Check the contact preference and decide whether a human follow-up is appropriate. Do not initiate repeated calls outside the agreed contact policy.',request:{request:'Initial AI call',channel:'Phone call',time:'No preferred time recorded',expectation:'No response after two attempts'},summary:'The customer enquired about teeth whitening. The initial call and the single automatic retry were unanswered. The system has stopped automated attempts and surfaced the enquiry for staff review.',next:'Reception to review the contact preference and decide the next appropriate step.',timeline:[['9:32 AM','Enquiry received'],['9:35 AM','First call · No answer'],['10:05 AM','One retry · No answer'],['10:05 AM','Automated attempts stopped']],transcript:[],notes:[],dueTime:'11:55 AM WAT',appointment:null},
+    {id:'HS-1038',name:'Ibrahim Musa',initials:'IM',phone:'+234 •••••• 9052',interest:'Braces',received:'9:14 AM',receivedSort:914,callStatus:'Call answered · 2m 41s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Approved information unavailable',reasonDetail:'The customer asked for the instalment payment breakdown on clear aligners, which was not present in the approved fee sheet.',priority:5,owner:'Chidinma Eze',ownerGroup:'Reception',dueLabel:'Due at 12:30 PM',dueState:'later',dueSort:5,actionTitle:'Verify approved fee and respond',actionDesc:'Confirm the current aligner instalment options with the clinic and share verified figures with the customer.',request:{request:'Price information',channel:'Phone call',time:'No preference recorded',expectation:'Verified fee response'},summary:'Asked for the total cost and monthly instalment breakdown for clear aligners. The requested fee was not available in the approved information source, so the assistant avoided giving an estimate.',next:'Chidinma Eze to verify the approved fee breakdown and respond.',timeline:[['9:14 AM','Enquiry received'],['9:17 AM','AI call answered'],['9:19 AM','Information gap flagged']],transcript:[['Prospective patient','Can you tell me the full cost of braces and monthly instalments?','9:17 AM'],['AI assistant',"I don't have a verified fee for that question, so I don't want to give you an inaccurate amount. I can ask the team to confirm it.",'9:18 AM'],['Prospective patient','Okay, please do.','9:19 AM']],notes:[],dueTime:'12:30 PM WAT',appointment:null},
+    {id:'HS-1063',name:'Oluwaseun Balogun',initials:'OB',phone:'+234 •••••• 4108',interest:'Other',received:'9:09 AM',receivedSort:909,callStatus:'Call answered · 2m 11s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Approved information unavailable',reasonDetail:'Asked for the Saturday paediatric check-up fee for a 7-year-old child, which was not listed in the AI fee table.',priority:5,owner:'Bisi Olatunji',ownerGroup:'Reception',dueLabel:'Due at 12:45 PM',dueState:'later',dueSort:6,actionTitle:'Verify approved fee and respond',actionDesc:'Confirm the paediatric check-up fee and call the parent back.',request:{request:'Paediatric fee information',channel:'Phone call',time:'After 12:00 PM',expectation:'Verified fee response'},summary:'Parent asked about Saturday check-up fees for a 7-year-old. Fee was unavailable in the AI knowledge base.',next:'Bisi Olatunji to confirm the paediatric fee and respond.',timeline:[['9:09 AM','Enquiry received'],['9:12 AM','AI call answered'],['9:14 AM','Information gap flagged']],transcript:[],notes:[],dueTime:'12:45 PM WAT',appointment:null},
+    {id:'HS-1064',name:'Chiamaka Nze',initials:'CN',phone:'+234 •••••• 2564',interest:'Whitening',received:'8:52 AM',receivedSort:852,callStatus:'No answer · 2 attempts',callShort:'No answer',bookingStatus:'Not booked',queue:'needs',reason:'Unreachable after 2 attempts',reasonDetail:'Both automated call attempts rang out. Reception should decide whether to send a single polite SMS follow-up.',priority:6,owner:'Tunde Adeyemi',ownerGroup:'Reception',dueLabel:'Due at 1:15 PM',dueState:'later',dueSort:7,actionTitle:'Review contact and follow up',actionDesc:'Check whether SMS follow-up is preferred before placing another call.',request:{request:'Initial AI call',channel:'Phone call / SMS',time:'Afternoon preferred',expectation:'No response after two attempts'},summary:'Customer enquired about whitening via web form. Two AI calls went unanswered.',next:'Tunde Adeyemi to review contact preference and follow up.',timeline:[['8:52 AM','Enquiry received'],['8:55 AM','First call · No answer'],['9:25 AM','One retry · No answer'],['9:25 AM','Automated attempts stopped']],transcript:[],notes:[],dueTime:'1:15 PM WAT',appointment:null},
+    {id:'HS-1065',name:'Danjuma Musa',initials:'DM',phone:'+234 •••••• 7740',interest:'Implants',received:'8:41 AM',receivedSort:841,callStatus:'Call answered · 2m 54s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Human requested',reasonDetail:'Customer asked to speak with reception regarding multi-tooth implant scheduling for himself and his spouse.',priority:6,owner:'Chidinma Eze',ownerGroup:'Reception',dueLabel:'Due at 1:45 PM',dueState:'later',dueSort:8,actionTitle:'Call the customer',actionDesc:'Call to coordinate back-to-back consultation slots for two family members.',request:{request:'Speak to a person',channel:'Phone call',time:'Early afternoon',expectation:'Human callback'},summary:'Asked to book implant consultations for two people on the same day and requested a human callback.',next:'Chidinma Eze to call and arrange paired consultation slots.',timeline:[['8:41 AM','Enquiry received'],['8:44 AM','AI call answered'],['8:47 AM','Human request recorded']],transcript:[],notes:[],dueTime:'1:45 PM WAT',appointment:null},
+    {id:'HS-1066',name:'Eberechukwu Okoro',initials:'EO',phone:'+234 •••••• 6391',interest:'Braces',received:'8:30 AM',receivedSort:830,callStatus:'Call answered · 3m 15s',callShort:'Answered',bookingStatus:'Pending confirmation',queue:'needs',reason:'Booking not confirmed',reasonDetail:'Customer picked a Friday afternoon consultation slot, but confirmation from the clinic calendar is still pending.',priority:6,owner:'Tunde Adeyemi',ownerGroup:'Reception',dueLabel:'Due at 2:15 PM',dueState:'later',dueSort:9,actionTitle:'Verify the appointment request',actionDesc:'Verify Friday 3:00 PM slot in the clinic calendar and send confirmation.',request:{request:'Confirm selected appointment',channel:'Phone call / SMS',time:'Friday 3:00 PM',expectation:'Appointment confirmation'},summary:'Selected Friday afternoon for a braces consultation; calendar did not return confirmation reference.',next:'Tunde Adeyemi to verify Friday slot and confirm.',timeline:[['8:30 AM','Enquiry received'],['8:33 AM','AI call answered'],['8:36 AM','Confirmation not returned']],transcript:[],notes:[],dueTime:'2:15 PM WAT',appointment:'Requested Fri 3:00 PM · Pending'},
+
+    {id:'HS-1071',name:'Chuka Okafor',initials:'CO',phone:'+234 •••••• 1482',interest:'Other',received:'10:41 AM',receivedSort:1041,callStatus:'Call answered · 3m 02s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Reported swelling around a lower wisdom tooth and mild pain for two days; requires clinical triage to decide urgency.',priority:0,owner:null,ownerGroup:'Dental team',dueLabel:'Overdue by 11 min',dueState:'overdue',dueSort:0,actionTitle:'Assign clinical follow-up',actionDesc:'Urgent clinical triage needed for wisdom tooth swelling and pain.',request:{request:'Clinical guidance',channel:'Phone call',time:'Urgent today',expectation:'Dental team triage'},summary:'Reported swelling around a wisdom tooth for 48 hours and asked if an urgent extraction is needed.',next:'Dental lead to triage or assign a dentist immediately.',timeline:[['10:41 AM','Enquiry received'],['10:44 AM','AI call answered'],['10:47 AM','Clinical handoff created']],transcript:[],notes:[],dueTime:'10:52 AM WAT',appointment:null},
+    {id:'HS-1036',name:'Zainab Bello',initials:'ZB',phone:'+234 •••••• 4406',interest:'Implants',received:'9:06 AM',receivedSort:906,callStatus:'Call answered · 3m 51s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'The customer described a previous dental surgery and asked whether implants would be suitable. Requires review by a qualified dentist.',priority:0,owner:null,ownerGroup:'Dental team',dueLabel:'Overdue by 6 min',dueState:'overdue',dueSort:0,actionTitle:'Assign clinical follow-up',actionDesc:'Assign a dentist to review the surgical history and contact the customer.',request:{request:'Clinical guidance',channel:'Phone call',time:'Afternoon preferred',expectation:'Dental team follow-up'},summary:'Asked whether a previous dental procedure affects suitability for implants. The assistant declined to assess suitability and offered a handoff to the dental team.',next:'Dental lead to assign and review surgical history.',timeline:[['9:06 AM','Enquiry received'],['9:09 AM','AI call answered'],['9:12 AM','Clinical handoff created']],transcript:[['Prospective patient','I had dental surgery a few years ago. Can I still get implants?','9:10 AM'],['AI assistant',"That needs to be assessed by a dental professional. I can pass your question to the dental team.",'9:11 AM'],['Prospective patient','Please have them call me this afternoon.','9:12 AM']],notes:[],dueTime:'10:57 AM WAT',appointment:null},
+    {id:'HS-1067',name:'Folarin Bakare',initials:'FB',phone:'+234 •••••• 9310',interest:'Whitening',received:'10:29 AM',receivedSort:1029,callStatus:'Call answered · 2m 47s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Reported sharp cold sensitivity and thin enamel; asked if in-clinic whitening is safe.',priority:1,owner:'Dr. Kunle Balogun',ownerGroup:'Dental team',dueLabel:'Due in 18 min',dueState:'soon',dueSort:1,actionTitle:'Complete clinical review',actionDesc:'Assess enamel sensitivity risk and advise whether desensitising treatment is needed first.',request:{request:'Clinical guidance',channel:'Phone call',time:'Today',expectation:'Dental team follow-up'},summary:'Asked if in-clinic teeth whitening is safe with severe cold sensitivity.',next:'Dr. Kunle Balogun to review sensitivity history.',timeline:[['10:29 AM','Enquiry received'],['10:32 AM','AI call answered'],['10:35 AM','Assigned to Dr. Kunle Balogun']],transcript:[],notes:[],dueTime:'11:21 AM WAT',appointment:null},
+    {id:'HS-1068',name:'Uchechi Nwankwo',initials:'UN',phone:'+234 •••••• 5527',interest:'Braces',received:'10:15 AM',receivedSort:1015,callStatus:'Call answered · 3m 11s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Mentioned bleeding gums while brushing and asked if orthodontic braces can still be fitted immediately.',priority:2,owner:null,ownerGroup:'Dental team',dueLabel:'Due in 35 min',dueState:'soon',dueSort:2,actionTitle:'Assign clinical follow-up',actionDesc:'Determine whether periodontal check/scaling is required before braces.',request:{request:'Clinical guidance',channel:'Phone call',time:'Not specified',expectation:'Dental team follow-up'},summary:'Asked if braces can be started while gums bleed during brushing.',next:'Dental lead to review and record guidance for reception.',timeline:[['10:15 AM','Enquiry received'],['10:18 AM','AI call answered'],['10:21 AM','Clinical handoff created']],transcript:[],notes:[],dueTime:'11:38 AM WAT',appointment:null},
+    {id:'HS-1069',name:'Musa Abdullahi',initials:'MA',phone:'+234 •••••• 8246',interest:'Implants',received:'9:56 AM',receivedSort:956,callStatus:'Call answered · 3m 38s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Upper molar has been missing for five years; customer asked whether a bone graft will be needed prior to implant placement.',priority:3,owner:'Dr. Amara Nwosu',ownerGroup:'Dental team',dueLabel:'Due in 48 min',dueState:'soon',dueSort:3,actionTitle:'Complete clinical review',actionDesc:'Advise that CBCT imaging is needed to assess bone volume and explain next steps.',request:{request:'Clinical guidance',channel:'Phone call',time:'Today',expectation:'Dental team follow-up'},summary:'Asked if a 5-year-old missing molar always requires a bone graft before an implant.',next:'Dr. Amara Nwosu to record clinical guidance.',timeline:[['9:56 AM','Enquiry received'],['9:59 AM','AI call answered'],['10:02 AM','Assigned to Dr. Amara Nwosu']],transcript:[],notes:[],dueTime:'11:51 AM WAT',appointment:null},
+    {id:'HS-1070',name:'Yewande Soyinka',initials:'YS',phone:'+234 •••••• 3914',interest:'Whitening',received:'9:40 AM',receivedSort:940,callStatus:'Call answered · 2m 29s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Customer is currently breastfeeding and asked whether peroxide whitening gel is clinically advised right now.',priority:4,owner:'Dr. Kunle Balogun',ownerGroup:'Dental team',dueLabel:'Due at 12:20 PM',dueState:'later',dueSort:4,actionTitle:'Complete clinical review',actionDesc:'Provide clinic policy and clinical guidance regarding whitening while breastfeeding.',request:{request:'Clinical guidance',channel:'Phone call',time:'Afternoon',expectation:'Dental team follow-up'},summary:'Asked whether teeth whitening is recommended while breastfeeding.',next:'Dr. Kunle Balogun to record clinical recommendation.',timeline:[['9:40 AM','Enquiry received'],['9:43 AM','AI call answered'],['9:46 AM','Assigned to Dr. Kunle Balogun']],transcript:[],notes:[],dueTime:'12:20 PM WAT',appointment:null},
+    {id:'HS-1072',name:'Aishat Lawal',initials:'AL',phone:'+234 •••••• 6705',interest:'Braces',received:'9:19 AM',receivedSort:919,callStatus:'Call answered · 3m 05s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Has two porcelain crowns on upper front teeth and asked whether clear aligners or fixed braces work over crowns.',priority:5,owner:'Dr. Amara Nwosu',ownerGroup:'Dental team',dueLabel:'Due at 1:10 PM',dueState:'later',dueSort:5,actionTitle:'Complete clinical review',actionDesc:'Review suitability of aligners vs ceramic brackets on porcelain crowns.',request:{request:'Clinical guidance',channel:'Phone call',time:'Anytime today',expectation:'Dental team follow-up'},summary:'Asked whether braces or clear aligners can be used with front porcelain crowns.',next:'Dr. Amara Nwosu to record review and hand back to reception.',timeline:[['9:19 AM','Enquiry received'],['9:22 AM','AI call answered'],['9:25 AM','Assigned to Dr. Amara Nwosu']],transcript:[],notes:[],dueTime:'1:10 PM WAT',appointment:null},
+    {id:'HS-1073',name:'Rotimi Williams',initials:'RW',phone:'+234 •••••• 4938',interest:'Implants',received:'8:58 AM',receivedSort:858,callStatus:'Call answered · 4m 10s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Takes daily blood-thinning medication and asked what medical precautions apply before implant surgery.',priority:6,owner:'Dr. Kunle Balogun',ownerGroup:'Dental team',dueLabel:'Due at 1:40 PM',dueState:'later',dueSort:6,actionTitle:'Complete clinical review',actionDesc:'Review anticoagulant protocol and advise whether physician clearance is needed prior to surgery.',request:{request:'Clinical guidance',channel:'Phone call',time:'Afternoon',expectation:'Dental team follow-up'},summary:'Asked about implant surgery precautions while on blood thinners.',next:'Dr. Kunle Balogun to advise on medical clearance requirements.',timeline:[['8:58 AM','Enquiry received'],['9:01 AM','AI call answered'],['9:04 AM','Assigned to Dr. Kunle Balogun']],transcript:[],notes:[],dueTime:'1:40 PM WAT',appointment:null},
+    {id:'HS-1074',name:'Onyinyechi Okeke',initials:'OO',phone:'+234 •••••• 1196',interest:'Other',received:'8:49 AM',receivedSort:849,callStatus:'Call answered · 2m 50s',callShort:'Answered',bookingStatus:'Not booked',queue:'needs',reason:'Clinical question',reasonDetail:'Cracked molar filling from last year with mild biting discomfort; asked whether a filling replacement or root canal assessment is needed.',priority:6,owner:'Dr. Amara Nwosu',ownerGroup:'Dental team',dueLabel:'Due at 2:05 PM',dueState:'later',dueSort:7,actionTitle:'Complete clinical review',actionDesc:'Assess symptoms and advise an urgent diagnostic X-ray consultation.',request:{request:'Clinical guidance',channel:'Phone call',time:'Today',expectation:'Dental team follow-up'},summary:'Reported a cracked molar filling with discomfort when chewing and asked what treatment is likely needed.',next:'Dr. Amara Nwosu to advise diagnostic assessment.',timeline:[['8:49 AM','Enquiry received'],['8:52 AM','AI call answered'],['8:55 AM','Assigned to Dr. Amara Nwosu']],transcript:[],notes:[],dueTime:'2:05 PM WAT',appointment:null},
+
+    {id:'HS-1050',name:'Halima Yusuf',initials:'HY',phone:'+234 •••••• 6820',interest:'Braces',received:'10:48 AM',receivedSort:1048,callStatus:'Scheduled · Not attempted',callShort:'Scheduled',bookingStatus:'Not booked',queue:'ai',reason:'Customer scheduled callback',reasonDetail:'The customer selected a future callback time. The AI owns the scheduled attempt; no staff action is currently required.',priority:8,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'Today · 11:30 AM',dueState:'later',dueSort:8,actionTitle:'AI callback scheduled',actionDesc:'The AI assistant will call at the customer-selected time.',request:{request:'Information about braces',channel:'Phone call',time:'11:30 AM today',expectation:'AI callback'},summary:'Requested information about braces and chose a callback at 11:30 AM. No staff handoff has been created.',next:'AI assistant will place the scheduled call.',timeline:[['10:48 AM','Enquiry received'],['10:49 AM','Callback scheduled']],transcript:[],notes:[],dueTime:'11:30 AM WAT',appointment:null,callbackTime:'Today · 11:30 AM WAT'},
+    {id:'HS-1049',name:'Emeka Nwachukwu',initials:'EN',phone:'+234 •••••• 7128',interest:'Whitening',received:'10:46 AM',receivedSort:1046,callStatus:'Scheduled · Not attempted',callShort:'Scheduled',bookingStatus:'Not booked',queue:'ai',reason:'Customer scheduled callback',reasonDetail:'The AI will call at the time selected by the customer.',priority:8,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'Today · 12:15 PM',dueState:'later',dueSort:9,actionTitle:'AI callback scheduled',actionDesc:'The AI assistant will call at the customer-selected time.',request:{request:'Whitening information',channel:'Phone call',time:'12:15 PM today',expectation:'AI callback'},summary:'Requested information about whitening and chose a callback later today.',next:'AI assistant will place the scheduled call.',timeline:[['10:46 AM','Enquiry received'],['10:47 AM','Callback scheduled']],transcript:[],notes:[],dueTime:'12:15 PM WAT',appointment:null,callbackTime:'Today · 12:15 PM WAT'},
+    {id:'HS-1046',name:'Temitope Ogunleye',initials:'TO',phone:'+234 •••••• 2809',interest:'Implants',received:'10:33 AM',receivedSort:1033,callStatus:'Scheduled · Not attempted',callShort:'Scheduled',bookingStatus:'Not booked',queue:'ai',reason:'Customer scheduled callback',reasonDetail:'The customer chose a callback for the next day.',priority:8,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'Tomorrow · 10:00 AM',dueState:'later',dueSort:10,actionTitle:'AI callback scheduled',actionDesc:'The AI assistant will call at the customer-selected time.',request:{request:'Implant consultation information',channel:'Phone call',time:'Tomorrow at 10:00 AM',expectation:'AI callback'},summary:'Requested information about implants and selected a callback for the following morning.',next:'AI assistant will place the scheduled call.',timeline:[['10:33 AM','Enquiry received'],['10:34 AM','Callback scheduled']],transcript:[],notes:[],dueTime:'Tomorrow · 10:00 AM WAT',appointment:null,callbackTime:'Tomorrow · 10:00 AM WAT'},
+    {id:'HS-1043',name:'Sadiq Abdullahi',initials:'SA',phone:'+234 •••••• 8314',interest:'Braces',received:'10:12 AM',receivedSort:1012,callStatus:'No answer · 1 attempt',callShort:'No answer',bookingStatus:'Not booked',queue:'ai',reason:'Automatic retry scheduled',reasonDetail:'The first call was unanswered. One permitted automatic retry is scheduled; the system owns this next step.',priority:7,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'Retry · 11:45 AM',dueState:'later',dueSort:7,actionTitle:'Automatic retry scheduled',actionDesc:'The system will make one additional attempt. If it is also unanswered, automated attempts stop and the enquiry enters staff review.',request:{request:'Initial AI call',channel:'Phone call',time:'Immediate call requested',expectation:'One automatic retry'},summary:'The first outbound attempt was not answered. One retry is scheduled under the contact policy.',next:'AI assistant will make one permitted retry.',timeline:[['10:12 AM','Enquiry received'],['10:16 AM','First call · No answer'],['10:16 AM','Retry scheduled']],transcript:[],notes:[],dueTime:'11:45 AM WAT',appointment:null,callbackTime:'Today · 11:45 AM WAT'},
+    {id:'HS-1035',name:'Kemi Alabi',initials:'KA',phone:'+234 •••••• 5613',interest:'Whitening',received:'9:02 AM',receivedSort:902,callStatus:'Scheduled · Not attempted',callShort:'Scheduled',bookingStatus:'Not booked',queue:'ai',reason:'Customer scheduled callback',reasonDetail:'The customer selected an evening callback. The AI owns the scheduled attempt.',priority:8,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'Today · 6:30 PM',dueState:'later',dueSort:11,actionTitle:'AI callback scheduled',actionDesc:'The AI assistant will call at the customer-selected time.',request:{request:'Whitening information',channel:'Phone call',time:'6:30 PM today',expectation:'AI callback'},summary:'Requested whitening information and scheduled an evening callback.',next:'AI assistant will place the scheduled call.',timeline:[['9:02 AM','Enquiry received'],['9:04 AM','Callback scheduled']],transcript:[],notes:[],dueTime:'6:30 PM WAT',appointment:null,callbackTime:'Today · 6:30 PM WAT'},
+
+    {id:'HS-1047',name:'Nneka Umeh',initials:'NU',phone:'+234 •••••• 6219',interest:'Whitening',received:'10:36 AM',receivedSort:1036,callStatus:'Call answered · 3m 10s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'The appointment was created successfully in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'The appointment is confirmed. The customer received the booking details.',request:{request:'Whitening consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'The customer asked about whitening, reviewed the approved information and selected an available consultation slot. The clinic scheduling system returned a successful confirmation.',next:'No staff action required unless the customer contacts the clinic.',timeline:[['10:36 AM','Enquiry received'],['10:39 AM','AI call answered'],['10:42 AM','Appointment confirmed']],transcript:[['AI assistant','I have checked the clinic calendar and can confirm your consultation for the selected time.','10:41 AM'],['Prospective patient','Great, thank you.','10:42 AM']],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 3 Dec, 4:00 PM WAT'},
+    {id:'HS-1045',name:'Damilola Ogundipe',initials:'DO',phone:'+234 •••••• 3380',interest:'Braces',received:'10:03 AM',receivedSort:1003,callStatus:'Call answered · 4m 01s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Braces consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'The assistant answered approved administrative questions and booked a consultation after checking live clinic availability.',next:'No staff action required.',timeline:[['10:03 AM','Enquiry received'],['10:06 AM','AI call answered'],['10:08 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 4 Dec, 11:30 AM WAT'},
+    {id:'HS-1041',name:'Amina Lawal',initials:'AL',phone:'+234 •••••• 1172',interest:'Implants',received:'9:39 AM',receivedSort:939,callStatus:'Call answered · 3m 44s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Implant consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer selected an available consultation slot after the AI answered approved administrative questions.',next:'No staff action required.',timeline:[['9:39 AM','Enquiry received'],['9:42 AM','AI call answered'],['9:43 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 5 Dec, 9:00 AM WAT'},
+    {id:'HS-1037',name:'Segun Ajayi',initials:'SA',phone:'+234 •••••• 5582',interest:'Braces',received:'9:18 AM',receivedSort:918,callStatus:'Call answered · 2m 58s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Braces consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a braces consultation after the AI explained the next steps using approved information.',next:'No staff action required.',timeline:[['9:18 AM','Enquiry received'],['9:21 AM','AI call answered'],['9:23 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 5 Dec, 12:00 PM WAT'},
+    {id:'HS-1034',name:'Blessing Etim',initials:'BE',phone:'+234 •••••• 2016',interest:'Whitening',received:'8:56 AM',receivedSort:856,callStatus:'Call answered · 2m 37s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Whitening consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a whitening consultation.',next:'No staff action required.',timeline:[['8:56 AM','Enquiry received'],['8:59 AM','AI call answered'],['9:01 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 6 Dec, 10:30 AM WAT'},
+    {id:'HS-1032',name:'Kelechi Obi',initials:'KO',phone:'+234 •••••• 9081',interest:'Implants',received:'8:43 AM',receivedSort:843,callStatus:'Call answered · 3m 29s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Implant consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked an implant consultation after the assistant captured their preferred clinic slot.',next:'No staff action required.',timeline:[['8:43 AM','Enquiry received'],['8:46 AM','AI call answered'],['8:48 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 7 Dec, 3:00 PM WAT'},
+    {id:'HS-1031',name:'Yemi Adesina',initials:'YA',phone:'+234 •••••• 3471',interest:'Braces',received:'8:35 AM',receivedSort:835,callStatus:'Call answered · 3m 03s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Braces consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a braces consultation.',next:'No staff action required.',timeline:[['8:35 AM','Enquiry received'],['8:38 AM','AI call answered'],['8:40 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 8 Dec, 9:30 AM WAT'},
+    {id:'HS-1029',name:'Usman Garba',initials:'UG',phone:'+234 •••••• 7051',interest:'Whitening',received:'8:11 AM',receivedSort:811,callStatus:'Call answered · 2m 49s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Whitening consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a whitening consultation.',next:'No staff action required.',timeline:[['8:11 AM','Enquiry received'],['8:14 AM','AI call answered'],['8:16 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 9 Dec, 2:30 PM WAT'},
+
+    {id:'HS-1028',name:'Chisom Nnamdi',initials:'CN',phone:'+234 •••••• 6430',interest:'Braces',received:'8:02 AM',receivedSort:802,callStatus:'Call answered · 2m 13s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'Approved information was provided. The customer said they were researching and did not request a follow-up.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'The customer is still researching. No callback or staff follow-up was requested.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'The assistant provided approved general information. The customer is still researching and did not request a booking or another call.',next:'No action required unless the customer contacts HappySmile again.',timeline:[['8:02 AM','Enquiry received'],['8:05 AM','AI call answered'],['8:07 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1027',name:'Femi Johnson',initials:'FJ',phone:'+234 •••••• 1129',interest:'Implants',received:'7:54 AM',receivedSort:754,callStatus:'Call answered · 2m 05s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'The customer received approved administrative information and chose not to proceed yet.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Customer chose to consider the information before booking.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'The customer received general information about implants and chose to consider the options.',next:'No action required.',timeline:[['7:54 AM','Enquiry received'],['7:57 AM','AI call answered'],['7:59 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1026',name:'Tolulope Akinola',initials:'TA',phone:'+234 •••••• 8144',interest:'Whitening',received:'7:48 AM',receivedSort:748,callStatus:'Call answered · 1m 56s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'The customer was given approved information and declined a follow-up.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'No additional action requested.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'Customer asked about whitening and received approved information. No booking or follow-up was requested.',next:'No action required.',timeline:[['7:48 AM','Enquiry received'],['7:51 AM','AI call answered'],['7:53 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1025',name:'Babajide Coker',initials:'BC',phone:'+234 •••••• 9731',interest:'Braces',received:'7:40 AM',receivedSort:740,callStatus:'Call answered · 2m 22s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'The customer asked for general information and said they were not ready to book.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Customer is not ready to book and did not request follow-up.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'The assistant provided approved braces information. The customer is not ready to book.',next:'No action required.',timeline:[['7:40 AM','Enquiry received'],['7:43 AM','AI call answered'],['7:45 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1024',name:'Ifeoma Chukwu',initials:'IC',phone:'+234 •••••• 6280',interest:'Implants',received:'7:31 AM',receivedSort:731,callStatus:'Call answered · 2m 41s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'Approved information was provided. No booking or staff follow-up was requested.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'No additional action requested.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'Customer received approved general information about implants and chose to continue researching.',next:'No action required.',timeline:[['7:31 AM','Enquiry received'],['7:34 AM','AI call answered'],['7:36 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1023',name:'Sade Olawale',initials:'SO',phone:'+234 •••••• 2298',interest:'Whitening',received:'7:25 AM',receivedSort:725,callStatus:'Call answered · 1m 48s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'The customer received approved information and did not request further contact.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'No additional action requested.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'Customer asked about whitening and received approved information.',next:'No action required.',timeline:[['7:25 AM','Enquiry received'],['7:28 AM','AI call answered'],['7:30 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1022',name:'Gideon Bassey',initials:'GB',phone:'+234 •••••• 3218',interest:'Braces',received:'7:17 AM',receivedSort:717,callStatus:'Call answered · 2m 17s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'The customer received approved information and declined additional contact.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'No additional action requested.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'Customer received general braces information and chose not to book yet.',next:'No action required.',timeline:[['7:17 AM','Enquiry received'],['7:20 AM','AI call answered'],['7:22 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1021',name:'Ejiro Ovie',initials:'EO',phone:'+234 •••••• 4451',interest:'Implants',received:'7:05 AM',receivedSort:705,callStatus:'Call answered · 2m 33s',callShort:'Answered',bookingStatus:'Not booked',queue:'handled',reason:'No staff action required',reasonDetail:'The customer received approved administrative information and chose to think about it.',priority:10,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'No additional action requested.',request:{request:'General treatment information',channel:'Phone call',time:'No follow-up requested',expectation:'Information provided'},summary:'Customer received general information about implants and did not request further contact.',next:'No action required.',timeline:[['7:05 AM','Enquiry received'],['7:08 AM','AI call answered'],['7:10 AM','Information provided']],transcript:[],notes:[],dueTime:'',appointment:null},
+    {id:'HS-1058',name:'Nonso Agu',initials:'NA',phone:'+234 •••••• 6301',interest:'Braces',received:'10:12 AM',receivedSort:1012,callStatus:'Call answered · 3m 06s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Braces consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a braces consultation after receiving approved information.',next:'No staff action required.',timeline:[['10:12 AM','Enquiry received'],['10:15 AM','AI call answered'],['10:18 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 5 Dec, 11:00 AM WAT'},
+    {id:'HS-1057',name:'Olamide Sanni',initials:'OS',phone:'+234 •••••• 4127',interest:'Whitening',received:'9:58 AM',receivedSort:958,callStatus:'Call answered · 2m 46s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Whitening consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a whitening consultation.',next:'No staff action required.',timeline:[['9:58 AM','Enquiry received'],['10:01 AM','AI call answered'],['10:03 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 6 Dec, 10:00 AM WAT'},
+    {id:'HS-1056',name:'Yakubu Danjuma',initials:'YD',phone:'+234 •••••• 2874',interest:'Implants',received:'9:46 AM',receivedSort:946,callStatus:'Call answered · 3m 21s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Implant consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked an implant consultation after the assistant confirmed the available slot.',next:'No staff action required.',timeline:[['9:46 AM','Enquiry received'],['9:49 AM','AI call answered'],['9:52 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 7 Dec, 2:00 PM WAT'},
+    {id:'HS-1055',name:'Maimuna Umar',initials:'MU',phone:'+234 •••••• 5902',interest:'Braces',received:'9:29 AM',receivedSort:929,callStatus:'Call answered · 2m 58s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Braces consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a braces consultation.',next:'No staff action required.',timeline:[['9:29 AM','Enquiry received'],['9:32 AM','AI call answered'],['9:34 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 8 Dec, 9:00 AM WAT'},
+    {id:'HS-1054',name:'Kolawole Dada',initials:'KD',phone:'+234 •••••• 1743',interest:'Whitening',received:'9:11 AM',receivedSort:911,callStatus:'Call answered · 2m 31s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Whitening consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a whitening consultation.',next:'No staff action required.',timeline:[['9:11 AM','Enquiry received'],['9:14 AM','AI call answered'],['9:16 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 8 Dec, 1:30 PM WAT'},
+    {id:'HS-1053',name:'Nnamdi Eze',initials:'NE',phone:'+234 •••••• 8360',interest:'Implants',received:'8:47 AM',receivedSort:847,callStatus:'Call answered · 3m 12s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Implant consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked an implant consultation.',next:'No staff action required.',timeline:[['8:47 AM','Enquiry received'],['8:50 AM','AI call answered'],['8:53 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 9 Dec, 11:30 AM WAT'},
+    {id:'HS-1052',name:'Simi Ojo',initials:'SO',phone:'+234 •••••• 9638',interest:'Braces',received:'8:25 AM',receivedSort:825,callStatus:'Call answered · 2m 42s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Braces consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a braces consultation.',next:'No staff action required.',timeline:[['8:25 AM','Enquiry received'],['8:28 AM','AI call answered'],['8:30 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 10 Dec, 10:30 AM WAT'},
+    {id:'HS-1051',name:'Jumoke Falana',initials:'JF',phone:'+234 •••••• 3085',interest:'Whitening',received:'8:03 AM',receivedSort:803,callStatus:'Call answered · 2m 19s',callShort:'Answered',bookingStatus:'Confirmed',queue:'booked',reason:'Appointment confirmed',reasonDetail:'Appointment successfully created in the clinic scheduling system.',priority:9,owner:'AI assistant',ownerGroup:'AI assistant',dueLabel:'No follow-up due',dueState:'none',dueSort:99,actionTitle:'No staff action required',actionDesc:'Appointment confirmed and confirmation details sent.',request:{request:'Whitening consultation',channel:'Phone call',time:'Completed',expectation:'Confirmed appointment'},summary:'Customer booked a whitening consultation.',next:'No staff action required.',timeline:[['8:03 AM','Enquiry received'],['8:06 AM','AI call answered'],['8:08 AM','Appointment confirmed']],transcript:[],notes:[],dueTime:'',appointment:'Confirmed · Consultation · 10 Dec, 3:00 PM WAT'}
+  ];
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('happysmile_demo_enquiries') || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach(item => {
+        if (item && item.id && !records.some(r => r.id === item.id)) records.unshift(item);
+      });
+    }
+  } catch {}
+
+  const users = {
+    lead:{name:'Ngozi Okafor',email:'ngozi@happysmile.com',role:'Reception lead',group:'Reception'},
+    dental:{name:'Dr. Amara Nwosu',email:'amara@happysmile.com',role:'Dental lead',group:'Dental team'}
+  };
+  const roleTabs = {
+    lead:[['receptionQueue','Reception follow-ups','users'],['unassignedReception','Needs assignment','inbox'],['teamWorkload','Team workload','user-check'],['clinicalQueue','With dental lead','stethoscope'],['ai','Scheduled AI calls','bot'],['completed','Resolved','check-circle'],['all','All enquiries','clipboard']],
+    dental:[['clinicalQueue','Clinical handoffs','stethoscope'],['unassignedClinical','Unassigned','inbox'],['myClinical','Assigned to me','user-check'],['teamWorkload','Team workload','users'],['clinicalResolved','Reviewed','check-circle']]
+  };
+  const state = {role:null,user:null,tab:'receptionQueue',staffScope:'team',selectedId:null,page:1,pageSize:10,search:'',treatment:'',reason:'',owner:'',urgency:'',sort:'due',modalKind:null};
+  const currentUserName = () => state.user?.name || 'Demo lead';
+  const currentGroup = () => state.user?.group || 'Reception';
+  const staff = {
+    'Reception':['Unassigned — Reception','Tunde Adeyemi (Reception)','Chidinma Eze (Reception)','Bisi Olatunji (Reception)'],
+    'Dental team':['Unassigned — Dental team','Dr. Amara Nwosu (Dental lead)','Dr. Kunle Balogun (Dental team)']
+  };
+
+  function avatarTone(name){
+    const tones = [
+      'bg-teal-50 text-teal-700 border-teal-200/70',
+      'bg-sky-50 text-sky-700 border-sky-200/70',
+      'bg-violet-50 text-violet-700 border-violet-200/70',
+      'bg-amber-50 text-amber-700 border-amber-200/70',
+      'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+    ];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    return tones[Math.abs(hash) % tones.length];
+  }
+
+  function treatmentPill(interest){
+    const styles = {
+      Braces: 'bg-sky-50 text-sky-700 border-sky-200/70',
+      Implants: 'bg-violet-50 text-violet-700 border-violet-200/70',
+      Whitening: 'bg-amber-50 text-amber-700 border-amber-200/70',
+      Other: 'bg-slate-100 text-slate-600 border-slate-200'
+    };
+    return `<span class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${styles[interest]||styles.Other}">${esc(interest)}</span>`;
+  }
+
+  function renderRoleTabs(){
+    const tabs = roleTabs[state.role] || [];
+    $('#roleTabs').innerHTML = tabs.map(([id, label, ic]) => {
+      const active = state.tab === id;
+      const activeCls = active
+        ? 'active bg-teal-50 text-teal-800 border-teal-200 lg:bg-transparent lg:border-transparent lg:text-teal-700'
+        : 'bg-slate-50/80 border-slate-200/70 text-slate-600 hover:text-slate-800 hover:bg-slate-100/70 lg:bg-transparent lg:border-transparent lg:text-slate-500 lg:hover:bg-transparent';
+      return `<button class="tab ${activeCls} border lg:border-0 rounded-xl lg:rounded-none px-2.5 py-2 lg:px-0 lg:pt-1 lg:pb-3 min-h-[38px] lg:min-h-0 flex items-center gap-1.5 text-xs font-semibold shrink-0" type="button" role="tab" aria-selected="${active}" data-tab="${id}">
+        ${icon(ic, 13, active?'text-teal-600':'text-slate-400')}
+        <span>${label}</span>
+        <span class="count rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${active?'bg-white/90 text-teal-700 lg:bg-teal-50':'bg-slate-200/70 text-slate-600 lg:bg-slate-100 lg:text-slate-500'}" data-tab-count="${id}">0</span>
+      </button>`;
+    }).join('');
+    $$('#roleTabs [data-tab]').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+  }
+
+  function getTeamMembers(role){
+    const isDental = role==='dental';
+    const group = isDental ? 'Dental team' : 'Reception';
+    const names = (staff[group] || []).filter(n=>!n.startsWith('Unassigned')).map(n=>n.replace(/ \((Reception|Dental team|Dental lead)\)$/,''));
+    return names.map(name => ({
+      name,
+      filterKey: (isDental && name===currentUserName()) ? 'mine' : name,
+      roleLabel: (isDental && name===currentUserName()) ? 'Dental lead (Me)' : isDental ? 'Dentist' : 'Reception staff',
+      items: records.filter(r=>r.queue==='needs'&&r.ownerGroup===group&&r.owner===name)
+    }));
+  }
+
+  const reasonLabels = {
+    'Human requested': 'Human requested',
+    'Booking not confirmed': 'Booking not confirmed',
+    'Clinical response ready': 'Dental guidance ready',
+    'Approved information unavailable': 'Missing fee / info',
+    'Unreachable after 2 attempts': 'No answer (2 tries)',
+    'Clinical question': 'Clinical question',
+    'Customer scheduled callback': 'Scheduled callback',
+    'Automatic retry scheduled': 'Automatic retry',
+    'Appointment confirmed': 'Appointment confirmed',
+    'No staff action required': 'Info provided (no follow-up)'
+  };
+
+  function tabBaseRecords(tab=state.tab){
+    refreshDeadlines();
+    return records.filter(r=>{
+      const needsReception=r.queue==='needs'&&r.ownerGroup==='Reception';
+      const needsDental=r.queue==='needs'&&r.ownerGroup==='Dental team';
+      if(tab==='unassignedReception') return needsReception&&!r.owner;
+      if(tab==='receptionQueue') return needsReception;
+      if(tab==='clinicalQueue') return needsDental;
+      if(tab==='unassignedClinical') return needsDental&&!r.owner;
+      if(tab==='myClinical') return needsDental&&r.owner===currentUserName();
+      if(tab==='clinicalResolved') return Boolean(r.clinicalResponse);
+      if(tab==='ai') return r.queue==='ai';
+      if(tab==='completed') return r.queue==='handled'||r.queue==='booked';
+      if(tab==='all') return true;
+      return false;
+    });
+  }
+
+  function syncFilterControls(){
+    if(state.tab==='teamWorkload') return;
+    const base = tabBaseRecords();
+
+    // Treatment options present in this tab
+    const treatments = ['Braces','Implants','Whitening','Other'].filter(t=>base.some(r=>r.interest===t));
+    $('#treatmentFilter').hidden = treatments.length <= 1;
+    $('#treatmentFilter').innerHTML = [['','Treatment: All'], ...treatments.map(t=>[t,`${t} (${base.filter(r=>r.interest===t).length})`])]
+      .map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    if(state.treatment && !treatments.includes(state.treatment)) state.treatment='';
+    $('#treatmentFilter').value = state.treatment;
+
+    // Reason options present in this tab (hidden if <= 1 unique reason, e.g. Clinical handoffs)
+    const reasons = [...new Set(base.map(r=>r.reason).filter(Boolean))];
+    $('#reasonFilter').hidden = reasons.length <= 1;
+    $('#reasonFilter').innerHTML = [['','Reason: All'], ...reasons.map(rs=>[rs, `${reasonLabels[rs]||rs} (${base.filter(r=>r.reason===rs).length})`])]
+      .map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    if(state.reason && !reasons.includes(state.reason)) state.reason='';
+    $('#reasonFilter').value = state.reason;
+
+    // Assignee options relevant & present in this tab
+    const ownerOpts = [];
+    if(state.tab==='receptionQueue'){
+      const unassignedN = base.filter(r=>!r.owner).length;
+      if(unassignedN) ownerOpts.push(['unassigned', `Unassigned (${unassignedN})`]);
+      getTeamMembers('lead').forEach(m => {
+        const n = base.filter(r=>r.owner===m.name).length;
+        if(n) ownerOpts.push([m.filterKey, `${m.name} (${n})`]);
+      });
+    }else if(state.tab==='clinicalQueue'){
+      const unassignedN = base.filter(r=>!r.owner).length;
+      if(unassignedN) ownerOpts.push(['unassigned', `Unassigned (${unassignedN})`]);
+      getTeamMembers('dental').forEach(m => {
+        const n = base.filter(r=>r.owner===m.name).length;
+        if(n) ownerOpts.push([m.filterKey, `${m.name}${m.filterKey==='mine'?' (Me)':''} (${n})`]);
+      });
+    }else if(state.tab==='all'){
+      const unassignedN = base.filter(r=>!r.owner).length;
+      if(unassignedN) ownerOpts.push(['unassigned', `Unassigned (${unassignedN})`]);
+      ['lead','dental'].forEach(rKey => getTeamMembers(rKey).forEach(m => {
+        const n = base.filter(r=>r.owner===m.name).length;
+        if(n) ownerOpts.push([m.name, `${m.name} (${n})`]);
+      }));
+      const aiN = base.filter(r=>r.owner==='AI assistant').length;
+      if(aiN) ownerOpts.push(['AI assistant', `HappySmile AI (${aiN})`]);
+    }
+    $('#ownerFilter').hidden = ownerOpts.length <= 1;
+    $('#ownerFilter').innerHTML = [['', `Assigned to: Anyone (${base.length})`], ...ownerOpts]
+      .map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    if(state.owner && !ownerOpts.some(([v])=>v===state.owner)) state.owner='';
+    $('#ownerFilter').value = state.owner;
+
+    // Urgency options present in open-deadline items of this tab
+    const openNeeds = base.filter(r=>r.queue==='needs');
+    const urgencies = [['overdue','Overdue now'],['soon','Due within 1 hr'],['later','Due later today']]
+      .filter(([v])=>openNeeds.some(r=>r.dueState===v));
+    $('#urgencyFilter').hidden = urgencies.length <= 1;
+    $('#urgencyFilter').innerHTML = [['','Urgency: Any'], ...urgencies.map(([v,l])=>[v,`${l} (${openNeeds.filter(r=>r.dueState===v).length})`])]
+      .map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    if(state.urgency && !urgencies.some(([v])=>v===state.urgency)) state.urgency='';
+    $('#urgencyFilter').value = state.urgency;
+
+    // Sort options (hide "Most urgent first" when tab has no open deadline items)
+    const hasDeadlines = openNeeds.length > 0;
+    const sortOpts = hasDeadlines
+      ? [['due','Sort: Most urgent first'],['newest','Sort: Newest enquiry'],['oldest','Sort: Oldest enquiry']]
+      : [['newest','Sort: Newest enquiry'],['oldest','Sort: Oldest enquiry']];
+    $('#sortFilter').innerHTML = sortOpts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    if(!sortOpts.some(([v])=>v===state.sort)) state.sort = sortOpts[0][0];
+    $('#sortFilter').value = state.sort;
+  }
+
+  function renderOwnerFilter(role){
+    syncFilterControls();
+  }
+
+  function renderTeamWorkloadView(){
+    refreshDeadlines();
+    const isDental = state.role==='dental';
+    const group = isDental ? 'Dental team' : 'Reception';
+    const unassigned = records.filter(r=>r.queue==='needs'&&r.ownerGroup===group&&!r.owner);
+    const members = getTeamMembers(state.role);
+    const targetQueueTab = isDental ? 'clinicalQueue' : 'receptionQueue';
+    const unassignedTab = isDental ? 'unassignedClinical' : 'unassignedReception';
+
+    const banner = unassigned.length
+      ? `<div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/60 px-3.5 sm:px-4 py-3">
+          <div class="flex items-start sm:items-center gap-2.5 text-xs text-amber-900">
+            ${icon('alert-circle',15,'text-amber-600 shrink-0 mt-0.5 sm:mt-0')}
+            <span><strong>${unassigned.length}</strong> ${isDental?'clinical handoffs':'reception follow-ups'} currently have no owner assigned.</span>
+          </div>
+          <button type="button" id="workloadAssignBtn" class="self-start sm:self-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-white border border-amber-200 px-3 py-2 sm:py-1.5 min-h-[36px] text-xs font-semibold text-amber-900 hover:bg-amber-100/60 transition-colors shrink-0">Review unassigned ${icon('arrow-right',12)}</button>
+        </div>`
+      : '';
+
+    const memberViewData = members.map(m => {
+      const sorted = [...m.items].sort((a,b)=>(a.deadlineAt??Infinity)-(b.deadlineAt??Infinity));
+      const overdue = sorted.filter(r=>r.dueState==='overdue').length;
+      const soon = sorted.filter(r=>r.dueState==='soon').length;
+      const urgencyHtml = [
+        overdue ? `<span class="inline-flex items-center rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap">${overdue} overdue</span>` : '',
+        soon ? `<span class="inline-flex items-center rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap">${soon} due soon</span>` : '',
+        (!overdue && !soon && sorted.length) ? `<span class="inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap">On track</span>` : '',
+        (!sorted.length) ? `<span class="inline-flex items-center rounded-full bg-slate-100 text-slate-500 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap">Available</span>` : ''
+      ].filter(Boolean).join(' ');
+
+      const taskChips = sorted.length
+        ? sorted.slice(0,3).map(r => `<button type="button" data-open-record="${esc(r.id)}" class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left max-w-full rounded-lg border border-slate-200/90 bg-slate-50/80 hover:border-teal-300 hover:bg-teal-50/40 px-2.5 py-1.5 text-[11px] text-slate-700 transition-colors">
+            <span class="font-semibold text-slate-900">${esc(r.name)}</span>
+            <span class="text-slate-400">·</span>
+            <span>${esc(r.interest)}</span>
+            <span class="text-[10px] ${r.dueState==='overdue'?'text-rose-600 font-semibold':r.dueState==='soon'?'text-amber-700 font-semibold':'text-slate-400'}">(${esc(r.dueLabel)})</span>
+          </button>`).join('') + (sorted.length>3 ? `<span class="inline-flex items-center px-1.5 text-[11px] font-semibold text-slate-400">+${sorted.length-3} more</span>` : '')
+        : `<span class="text-xs text-slate-400">No active follow-ups assigned</span>`;
+
+      return { m, count: sorted.length, urgencyHtml, taskChips };
+    });
+
+    const cardsHtml = memberViewData.map(({ m, count, urgencyHtml, taskChips }) => `
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">${esc(m.name)}</div>
+            <div class="text-[11px] text-slate-400">${esc(m.roleLabel)}</div>
+          </div>
+          <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-800 tabular-nums shrink-0">${count} active</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${urgencyHtml}</div>
+        <div class="space-y-1.5 min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Currently working on</div>
+          <div class="flex flex-wrap items-center gap-1.5">${taskChips}</div>
+        </div>
+        <div class="pt-2.5 border-t border-slate-100 mt-auto flex justify-end">
+          <button type="button" data-view-staff="${esc(m.filterKey)}" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-300 hover:text-teal-700 px-3 py-2 min-h-[38px] text-xs font-semibold text-slate-700 whitespace-nowrap transition-colors">View queue ${icon('arrow-right',12)}</button>
+        </div>
+      </div>
+    `).join('');
+
+    const rowsHtml = memberViewData.map(({ m, count, urgencyHtml, taskChips }) => `<tr class="hover:bg-slate-50/60">
+      <td class="py-3.5 px-4">
+        <div class="text-xs font-bold text-slate-900">${esc(m.name)}</div>
+        <div class="text-[11px] text-slate-400">${esc(m.roleLabel)}</div>
+      </td>
+      <td class="py-3.5 px-3 font-display text-sm font-extrabold text-slate-900 tabular-nums">${count}</td>
+      <td class="py-3.5 px-3"><div class="flex flex-wrap gap-1.5">${urgencyHtml}</div></td>
+      <td class="py-3.5 px-3"><div class="flex flex-wrap items-center gap-1.5">${taskChips}</div></td>
+      <td class="py-3.5 px-4 text-right">
+        <button type="button" data-view-staff="${esc(m.filterKey)}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:border-teal-300 hover:text-teal-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 whitespace-nowrap transition-colors">View queue ${icon('arrow-right',12)}</button>
+      </td>
+    </tr>`).join('');
+
+    $('#teamWorkloadView').innerHTML = `${banner}
+      <div class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3">${cardsHtml}</div>
+      <div class="hidden lg:block overflow-auto rounded-xl border border-slate-200/85 bg-white">
+        <table aria-label="Team workload" class="w-full border-collapse min-w-[760px]">
+          <thead>
+            <tr class="bg-slate-50/90 border-b border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <th class="py-3 px-4 text-left w-[19%]">Team member</th>
+              <th class="py-3 px-3 text-left w-[10%]">Active</th>
+              <th class="py-3 px-3 text-left w-[17%]">Urgency</th>
+              <th class="py-3 px-3 text-left w-[40%]">Currently working on</th>
+              <th class="py-3 px-4 text-right w-[14%]">Queue</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+        </table>
+      </div>`;
+
+    $('#workloadAssignBtn')?.addEventListener('click', () => setTab(unassignedTab));
+    $$('#teamWorkloadView [data-view-staff]').forEach(btn => btn.addEventListener('click', () => {
+      state.owner = btn.dataset.viewStaff;
+      state.tab = targetQueueTab;
+      state.page = 1;
+      state.selectedId = null;
+      refresh();
+    }));
+    $$('#teamWorkloadView [data-open-record]').forEach(btn => btn.addEventListener('click', () => {
+      pickRecord(btn.dataset.openRecord);
+    }));
+  }
+
+  function enterWorkspace(role){
+    state.role=role;state.user=users[role]||users.lead;
+    $('#roleGate').hidden=true;$('#appShell').hidden=false;
+    $('#accountName').textContent=state.user.name;
+    $('#accountBadgeRole').textContent=state.user.role;
+    $('#accountFullName').textContent=state.user.name;
+    $('#accountRole').textContent=state.user.role;
+    $('#accountEmail').textContent=state.user.email;
+    $('#dashboardTitle').textContent=role==='dental'?'Dental lead dashboard':'Reception lead dashboard';
+    $('#dashboardSubtitle').textContent=role==='dental'?'Review clinical questions handed over by the AI, handle or assign them to a dentist, and send guidance back to reception.':'Triage unassigned reception follow-ups, assign work to your team, and monitor handoffs to the dental lead.';
+    state.tab=role==='dental'?'clinicalQueue':'receptionQueue';
+    state.selectedId=null;state.page=1;state.search='';state.treatment='';state.reason='';state.owner='';state.urgency='';state.sort='due';
+    ['searchInput','treatmentFilter','reasonFilter','ownerFilter','urgencyFilter'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});
+    $('#accountMenu').hidden=true;$('#accountBtn').setAttribute('aria-expanded','false');
+    refresh();
+  }
+
+  function returnToRoleGate(){
+    state.role=null;state.user=null;state.selectedId=null;$('#appShell').hidden=true;$('#roleGate').hidden=false;
+  }
+  $$('.role-card').forEach(btn=>btn.addEventListener('click',()=>enterWorkspace(btn.dataset.role)));
+
+  const deadlineMinutes = {
+    'HS-1071':-11,'HS-1044':-8,'HS-1036':-6,'HS-1061':-5,
+    'HS-1062':9,'HS-1042':12,'HS-1067':18,'HS-1060':22,'HS-1048':27,'HS-1059':31,'HS-1068':35,'HS-1069':48,'HS-1040':52,
+    'HS-1070':77,'HS-1038':87,'HS-1063':102,'HS-1072':127,'HS-1064':132,'HS-1073':157,'HS-1065':162,'HS-1074':182,'HS-1066':192
+  };
+  const formatWATTime = date => new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',hour:'numeric',minute:'2-digit',hour12:true}).format(date);
+  const formatWATDeadline = date => {const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);const base=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(snapshotNow);return d===base?formatWATTime(date):new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(date);};
+  function applyDeadline(r, minutes){
+    r.deadlineAt = snapshotNow.getTime() + minutes*60000;
+    r.dueMinutes = minutes;
+    r.dueState = minutes < 0 ? 'overdue' : minutes <= 60 ? 'soon' : 'later';
+    r.dueSort = minutes;
+    r.dueTime = `${formatWATDeadline(new Date(r.deadlineAt))} WAT`;
+    r.dueLabel = minutes < 0 ? `Overdue by ${Math.abs(minutes)} min` : minutes <= 60 ? `Due in ${minutes} min` : `Due at ${formatWATDeadline(new Date(r.deadlineAt))}`;
+  }
+  function refreshDeadlines(){
+    records.filter(r=>r.queue==='needs').forEach(r=>{
+      if(r.deadlineAt==null) applyDeadline(r, deadlineMinutes[r.id] ?? 180);
+      else {
+        const minutes=Math.round((r.deadlineAt-snapshotNow.getTime())/60000);
+        r.dueMinutes=minutes;
+        r.dueState=minutes<0?'overdue':minutes<=60?'soon':'later';
+        r.dueSort=minutes;
+        r.dueTime=`${formatWATDeadline(new Date(r.deadlineAt))} WAT`;
+        r.dueLabel=minutes<0?`Overdue by ${Math.abs(minutes)} min`:minutes<=60?`Due in ${minutes} min`:`Due at ${formatWATDeadline(new Date(r.deadlineAt))}`;
+      }
+    });
+  }
+  const getCounts = () => ({
+    needs:records.filter(r=>r.queue==='needs').length,
+    reception:records.filter(r=>r.queue==='needs'&&r.ownerGroup==='Reception').length,
+    dental:records.filter(r=>r.queue==='needs'&&r.ownerGroup==='Dental team').length,
+    ai:records.filter(r=>r.queue==='ai').length,
+    booked:records.filter(r=>r.bookingStatus==='Confirmed').length,
+    completed:records.filter(r=>r.queue==='handled'||r.queue==='booked').length,
+    all:records.length,
+    overdue:records.filter(r=>r.queue==='needs'&&r.dueState==='overdue').length,
+    mine:records.filter(r=>r.queue==='needs'&&r.owner===currentUserName()&&r.ownerGroup===currentGroup()).length,
+    unassignedReception:records.filter(r=>r.queue==='needs'&&!r.owner&&r.ownerGroup==='Reception').length,
+    unassignedDental:records.filter(r=>r.queue==='needs'&&!r.owner&&r.ownerGroup==='Dental team').length,
+    reviewedDental:records.filter(r=>Boolean(r.clinicalResponse)).length
+  });
+
+  function syncMetrics(){
+    refreshDeadlines();const c=getCounts();
+    const setMetric=(i,label,value,foot,icName)=>{
+      $('#metricLabel'+i).textContent=label;
+      $('#metric'+(i===1?'All':i===2?'Attention':i===3?'AI':'Booked')).textContent=value;
+      $('#metricFoot'+i).textContent=foot;
+      if(icName) $('#metricIcon'+i).innerHTML=icon(icName,20);
+    };
+    if(state.role==='dental'){
+      setMetric(1,'Assigned to me',records.filter(r=>r.queue==='needs'&&r.owner===currentUserName()&&r.ownerGroup==='Dental team').length,'Clinical reviews assigned to you','user-check');
+      setMetric(2,'Unassigned clinical reviews',c.unassignedDental,'Waiting for a dentist','clipboard');
+      setMetric(3,'Clinical handoffs',c.dental,'Questions awaiting clinical review','stethoscope');
+      setMetric(4,'Reviewed today',c.reviewedDental,'Clinical reviews completed','clipboard-check');
+    }else{
+      setMetric(1,'Reception follow-ups',c.reception,'Open customer actions owned by reception','users');
+      setMetric(2,'Needs assignment',c.unassignedReception,'Waiting for a reception staff owner','clipboard');
+      setMetric(3,'With dental lead',c.dental,'Clinical questions awaiting dental review','stethoscope');
+      setMetric(4,'Bookings confirmed',c.booked,'Confirmed in the clinic calendar','calendar-check');
+    }
+    $$('[data-tab-count]').forEach(el=>{
+      const key=el.closest('[data-tab]')?.dataset.tab;
+      const teamCount=getTeamMembers(state.role).length;
+      const val=key==='myClinical'?c.mine:key==='unassignedReception'?c.unassignedReception:key==='teamWorkload'?teamCount:key==='unassignedClinical'?c.unassignedDental:key==='receptionQueue'?c.reception:key==='clinicalQueue'?c.dental:key==='clinicalResolved'?c.reviewedDental:key==='all'?c.all:key==='ai'?c.ai:key==='completed'?c.completed:0;
+      el.textContent=val;
+    });
+    renderOwnerFilter(state.role);
+  }
+
+  function visibleRecords(){
+    let rows=tabBaseRecords().filter(r=>{
+      if(state.search){const q=state.search.toLowerCase();if(![r.name,r.id,r.phone,r.email||'',r.customerMessage||'',r.interest,r.reason,r.owner||''].join(' ').toLowerCase().includes(q))return false;}
+      if(state.treatment&&r.interest!==state.treatment)return false;
+      if(state.reason&&r.reason!==state.reason)return false;
+      if(state.owner==='unassigned'&&r.owner)return false;
+      else if(state.owner==='mine'&&r.owner!==currentUserName())return false;
+      else if(state.owner==='Reception'&&r.ownerGroup!=='Reception')return false;
+      else if(state.owner==='Dental team'&&r.ownerGroup!=='Dental team')return false;
+      else if(state.owner&&!['unassigned','mine','Reception','Dental team'].includes(state.owner)&&r.owner!==state.owner)return false;
+      if(state.urgency && (r.queue!=='needs'||r.dueState!==state.urgency))return false;
+      return true;
+    });
+    rows.sort((a,b)=>{
+      if(state.sort==='newest')return b.receivedSort-a.receivedSort;
+      if(state.sort==='oldest')return a.receivedSort-b.receivedSort;
+      if(state.sort==='due'){
+        const ad=a.deadlineAt??Infinity,bd=b.deadlineAt??Infinity;
+        return ad-bd || b.receivedSort-a.receivedSort;
+      }
+      return b.receivedSort-a.receivedSort;
+    });
+    return rows;
+  }
+
+  function callCell(r, allowWrap=false){
+    let label='Call not placed yet', detail='';
+    if((r.callStatus||'').startsWith('Call answered')){
+      label='Call answered';
+      const match=r.callStatus.match(/·\s*(.+)$/);detail=match?match[1]:'';
+    }else if((r.callStatus||'').startsWith('Staff call answered')){
+      label='Staff call answered';detail='Human follow-up in progress';
+    }else if((r.callStatus||'').toLowerCase().includes('no answer')){
+      label='No answer';detail=r.callStatus.replace(/^No answer\s*·?\s*/,'')||'No answer';
+      if(r.callStatus.includes('staff call'))detail='Staff call attempt';
+      else if(r.queue==='needs')detail+=' · calls stopped';
+      else if(r.reason==='Automatic retry scheduled')detail+=' · retry scheduled';
+    }else if((r.callStatus||'').startsWith('Scheduled')){
+      label='Call scheduled';detail=r.callbackTime||r.dueLabel;
+    }else if((r.callStatus||'').startsWith('Customer requested another call')){
+      label='Callback requested';detail=r.request.time||'Time to be agreed';
+    }else if((r.callStatus||'').startsWith('Phone number could not be reached')){
+      label='Number unavailable';detail='Check contact details';
+    }else if(r.callStatus){label=r.callStatus;}
+    const answered=label==='Call answered'||label==='Staff call answered';
+    const isErr=label==='No answer'||label==='Number unavailable';
+    const svg=answered?icon('phone-check',14):isErr?icon('phone-off',14):icon('phone-clock',14);
+    const color=isErr?'text-rose-600':answered?'text-emerald-700':'text-sky-700';
+    return `<div class="flex items-center gap-1.5 text-xs font-semibold ${color}">${svg}<span>${esc(label)}</span></div>${detail?`<div class="text-[11px] text-slate-400 pl-5 mt-0.5 ${allowWrap?'break-words':'truncate'}">${esc(detail)}</div>`:''}`;
+  }
+
+  function enquiryStatusCell(r, allowWrap=false){
+    const pill=(cls, dotCls, txt, sub)=>`<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cls}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}"></span><span>${esc(txt)}</span></span><div class="text-[11px] text-slate-400 mt-1 ${allowWrap?'break-words':'truncate'}">${esc(sub)}</div>`;
+    if(r.queue==='needs'&&r.ownerGroup==='Dental team') return pill('bg-violet-50 text-violet-700 border border-violet-200/70','bg-violet-500','Clinical review needed',r.reason);
+    if(r.queue==='needs'&&r.reason==='Clinical response ready') return pill('bg-emerald-50 text-emerald-700 border border-emerald-200/70','bg-emerald-500','Dental review complete','Reception follow-up needed');
+    if(r.queue==='needs'){
+      if(r.reason==='Human requested') return pill('bg-rose-50 text-rose-700 border border-rose-200/70','bg-rose-500','Follow-up needed',r.reason);
+      if(r.reason==='Unreachable after 2 attempts') return pill('bg-sky-50 text-sky-700 border border-sky-200/70','bg-sky-500','Follow-up needed',r.reason);
+      return pill('bg-amber-50 text-amber-800 border border-amber-200/70','bg-amber-500','Follow-up needed',r.reason);
+    }
+    if(r.queue==='ai') return pill('bg-sky-50 text-sky-700 border border-sky-200/70','bg-sky-500',r.reason==='Automatic retry scheduled'?'AI retry scheduled':'AI call scheduled',r.callbackTime||r.dueLabel);
+    if(r.queue==='booked') return pill('bg-emerald-50 text-emerald-700 border border-emerald-200/70','bg-emerald-500','Booking confirmed','Appointment in clinic calendar');
+    return pill('bg-slate-100 text-slate-600 border border-slate-200','bg-slate-400','Resolved','No further staff follow-up');
+  }
+
+  function bookingCell(r, allowWrap=false){
+    if(r.bookingStatus==='Confirmed'){
+      return `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 px-2.5 py-0.5 text-[11px] font-semibold">${icon('calendar-check',12)} Confirmed</span>${r.appointment?`<div class="text-[11px] text-slate-500 mt-1 ${allowWrap?'break-words':'truncate'}">${esc(r.appointment.split('·').slice(-1)[0].trim())}</div>`:''}`;
+    }
+    if(r.bookingStatus==='Pending confirmation'){
+      return `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/70 text-amber-800 px-2.5 py-0.5 text-[11px] font-semibold">${icon('clock',12)} Awaiting confirmation</span><div class="text-[11px] text-slate-400 mt-1">Not yet in calendar</div>`;
+    }
+    return `<span class="text-xs text-slate-400">No appointment yet</span>`;
+  }
+
+  function nextCell(r, allowWrap=false){
+    if(r.queue==='needs'){
+      const badgeCls = r.dueState==='overdue'
+        ? 'bg-rose-50 text-rose-700 border-rose-200/80'
+        : r.dueState==='soon'
+        ? 'bg-amber-50 text-amber-800 border-amber-200/80'
+        : 'bg-slate-100 text-slate-600 border-slate-200';
+      const ic = r.dueState==='overdue' ? icon('alert-triangle',11) : icon('clock',11);
+      return `<div class="text-xs font-semibold text-slate-800 ${allowWrap?'leading-snug':'truncate'}">${esc(r.actionTitle)}</div><div class="inline-flex items-center gap-1 mt-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}">${ic} ${esc(r.dueLabel)}</div>`;
+    }
+    if(r.queue==='ai') return `<div class="text-xs font-semibold text-slate-800 ${allowWrap?'leading-snug':'truncate'}">${esc(r.actionTitle)}</div><div class="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-sky-700">${icon('clock',11)} ${esc(r.dueLabel)}</div>`;
+    if(r.bookingStatus==='Confirmed') return `<div class="text-xs font-semibold text-slate-700">No further action</div><div class="text-[11px] text-slate-400 mt-0.5">Booking confirmed</div>`;
+    return `<div class="text-xs font-semibold text-slate-700">No further action</div><div class="text-[11px] text-slate-400 mt-0.5">Enquiry resolved</div>`;
+  }
+
+  function assignedCell(r){
+    let name='',role='',ic='user',tone='bg-slate-100 text-slate-600 border-slate-200';
+    if(r.owner==='AI assistant'||r.queue==='ai'){name='HappySmile AI';role='Automated follow-up';ic='bot';tone='bg-sky-50 text-sky-700 border-sky-200/70';}
+    else if(r.owner){name=r.owner;role=r.ownerGroup==='Dental team'?'Dental team':'Reception';ic=r.ownerGroup==='Dental team'?'stethoscope':'user-check';tone=r.ownerGroup==='Dental team'?'bg-violet-50 text-violet-700 border-violet-200/70':'bg-teal-50 text-teal-700 border-teal-200/70';}
+    else if(r.queue==='needs'){name='Unassigned';role=r.ownerGroup==='Dental team'?'Dental team':'Reception';ic='user-plus';tone='bg-amber-50 text-amber-700 border-amber-200/80 border-dashed';}
+    else if(r.bookingStatus==='Confirmed'){name='Clinic calendar';role='Appointment confirmed';ic='calendar-check';tone='bg-emerald-50 text-emerald-700 border-emerald-200/70';}
+    else{name='No owner needed';role='Resolved';ic='check-circle';tone='bg-slate-100 text-slate-500 border-slate-200';}
+    return `<div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full border grid place-items-center shrink-0 ${tone}">${icon(ic,12)}</span><div class="min-w-0"><div class="text-xs font-semibold text-slate-800 truncate">${esc(name)}</div><div class="text-[10px] text-slate-400 truncate">${esc(role)}</div></div></div>`;
+  }
+
+  function renderQueueCard(r){
+    const selected = r.id === state.selectedId;
+    const statusLabel = state.tab==='ai'?'AI call status':state.tab==='completed'||state.tab==='clinicalResolved'?'Resolution':'Status';
+    return `<div role="button" tabindex="0" data-id="${r.id}" aria-label="Open enquiry ${esc(r.id)}, ${esc(r.name)}" aria-selected="${selected}" class="rounded-2xl border ${selected?'border-teal-400 bg-teal-50/40 ring-2 ring-teal-500/15':'border-slate-200/90 bg-white hover:border-teal-300 hover:bg-teal-50/20'} p-3.5 shadow-sm cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30 flex flex-col gap-3">
+      <div class="flex items-start justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl border font-display font-bold text-xs grid place-items-center shrink-0 ${avatarTone(r.name)}">${esc(r.initials)}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 leading-snug break-words">${esc(r.name)}</div>
+            <div class="text-[11px] text-slate-400 tabular-nums mt-0.5">${esc(r.id)} · ${esc(r.received)}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${treatmentPill(r.interest)}
+          <span class="text-slate-300" aria-hidden="true">${icon('chevron-right', 15)}</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 rounded-xl bg-slate-50/80 border border-slate-200/60 p-2.5">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${statusLabel}</div>
+          ${enquiryStatusCell(r, true)}
+        </div>
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Call &amp; appointment</div>
+          <div class="space-y-1.5">
+            ${callCell(r, true)}
+            <div>${bookingCell(r, true)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 mt-auto">
+        <div class="min-w-0 flex-1">${nextCell(r, true)}</div>
+        <div class="shrink-0 max-w-full">${assignedCell(r)}</div>
+      </div>
+    </div>`;
+  }
+
+  function renderRows(){
+    const isWorkload = state.tab==='teamWorkload';
+    $('#filterToolbar').hidden=isWorkload;
+    $('#queueFooter').hidden=isWorkload;
+    $('#teamWorkloadView').hidden=!isWorkload;
+    if(isWorkload){
+      $('#queueRows').parentElement.hidden=true;
+      $('#queueCards').hidden=true;
+      $('#emptyState').hidden=true;
+      const teamCount=getTeamMembers(state.role).length;
+      $('#queueTitle').textContent=state.role==='dental'?'Dental team workload':'Reception team workload';
+      $('#queueCount').textContent=`${teamCount} staff members`;
+      renderTeamWorkloadView();
+      $('.workspace').classList.toggle('detail-open',!!state.selectedId);
+      return;
+    }
+
+    const rows=visibleRecords();
+    const pageCount=Math.max(1,Math.ceil(rows.length/state.pageSize));
+    state.page=Math.min(state.page,pageCount);
+    const start=(state.page-1)*state.pageSize;
+    const pageRows=rows.slice(start,start+state.pageSize);
+    $('#queueRows').innerHTML=pageRows.map(r=>`<tr data-id="${r.id}" class="${r.id===state.selectedId?'selected':''} cursor-pointer transition-colors hover:bg-teal-50/40 focus:outline-none focus-visible:bg-teal-50/50" tabindex="0" aria-label="Open enquiry ${esc(r.id)}, ${esc(r.name)}" aria-selected="${r.id===state.selectedId}">
+      <td class="py-3 px-3">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-slate-900 truncate">${esc(r.name)}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5 tabular-nums truncate">${esc(r.id)} · ${esc(r.received)}</div>
+        </div>
+      </td>
+      <td class="py-3 px-2.5">${treatmentPill(r.interest)}</td>
+      <td class="py-3 px-2.5">${callCell(r)}</td>
+      <td class="py-3 px-2.5">${enquiryStatusCell(r)}</td>
+      <td class="py-3 px-2.5">${bookingCell(r)}</td>
+      <td class="py-3 px-2.5">${nextCell(r)}</td>
+      <td class="py-3 px-3">${assignedCell(r)}</td>
+    </tr>`).join('');
+    $('#queueCards').innerHTML=pageRows.map(renderQueueCard).join('');
+
+    $('#emptyState').hidden=pageRows.length!==0;
+    $('#queueRows').parentElement.hidden=pageRows.length===0;
+    $('#queueCards').hidden=pageRows.length===0;
+    const tabMeta={unassignedReception:['Needs assignment','enquiries'],receptionQueue:['Reception follow-ups','follow-ups'],clinicalQueue:['Clinical handoffs','clinical handoffs'],unassignedClinical:['Unassigned clinical reviews','clinical reviews'],myClinical:['Assigned to me','clinical reviews'],clinicalResolved:['Reviewed clinical handoffs','reviewed handoffs'],all:['All enquiries','enquiries'],ai:['Scheduled AI calls','scheduled calls'],completed:['Resolved enquiries','resolved enquiries']}[state.tab]||['Enquiries','enquiries'];
+    const tabName=tabMeta[1];$('#queueTitle').textContent=tabMeta[0];
+    $('#statusHeader').textContent=state.tab==='ai'?'AI call status':state.tab==='completed'||state.tab==='clinicalResolved'?'Resolution':'Enquiry status';
+    const filtersActive=Boolean(state.search||state.treatment||state.reason||state.owner||state.urgency);
+    $('#clearFiltersBtn').hidden=!filtersActive;
+    const baseTotal=tabBaseRecords().length;
+    $('#queueCount').textContent=filtersActive?`${rows.length} of ${baseTotal} ${tabName}`:`${rows.length} ${tabName}`;
+    $('#queueFootText').textContent=`Showing ${rows.length?start+1:0}–${Math.min(start+pageRows.length,rows.length)} of ${rows.length} ${tabName}`;
+    $('#pageLabel').textContent=`Page ${state.page} of ${pageCount}`;
+    $('#prevPage').disabled=state.page<=1;$('#nextPage').disabled=state.page>=pageCount;
+    if(state.selectedId && !rows.some(r=>r.id===state.selectedId))state.selectedId=null;
+    $('.workspace').classList.toggle('detail-open',!!state.selectedId);
+  }
+
+  function renderDetail(){
+    const r=records.find(x=>x.id===state.selectedId);
+    if(!r){$('.workspace').classList.remove('detail-open');return;}
+    $('.workspace').classList.add('detail-open');
+    $('#detailAvatar').textContent=r.initials;
+    $('#detailAvatar').className=`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border font-display font-bold text-base grid place-items-center shrink-0 ${avatarTone(r.name)}`;
+    $('#detailEyebrow').textContent=`Enquiry ${r.id}`;
+    $('#detailName').textContent=r.name;
+    $('#detailMeta').innerHTML=`<span class="inline-flex items-center gap-1">${icon('phone-call',12,'text-slate-400')} ${esc(r.phone)}</span>${r.email?`<span class="text-slate-300">·</span><span class="inline-flex items-center gap-1">${icon('mail',12,'text-slate-400')} ${esc(r.email)}</span>`:''}<span class="text-slate-300">·</span><span class="inline-flex items-center gap-1">${icon('clock',12,'text-slate-400')} Received ${esc(r.received)} WAT</span>`;
+    const statusTagCls = r.queue==='needs'&&r.dueState==='overdue'
+      ? 'bg-rose-50 text-rose-700 border-rose-200'
+      : r.queue==='needs'&&r.ownerGroup==='Dental team'
+      ? 'bg-violet-50 text-violet-700 border-violet-200'
+      : r.queue==='needs'
+      ? 'bg-amber-50 text-amber-800 border-amber-200'
+      : r.queue==='ai'
+      ? 'bg-sky-50 text-sky-700 border-sky-200'
+      : r.bookingStatus==='Confirmed'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      : 'bg-slate-100 text-slate-600 border-slate-200';
+    const statusTagText = r.queue==='needs'?(r.ownerGroup==='Dental team'?'Clinical review needed':'Reception follow-up'):r.queue==='ai'?'AI call scheduled':r.bookingStatus==='Confirmed'?'Booking confirmed':'Resolved';
+    $('#detailBadges').innerHTML=`${treatmentPill(r.interest)}<span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusTagCls}">${esc(statusTagText)}</span>`;
+
+    const followState=r.queue==='needs'?(r.ownerGroup==='Dental team'?'Dental team review needed':'Reception follow-up needed'):r.queue==='ai'?'AI assistant will call':r.bookingStatus==='Confirmed'?'Booking confirmed':'Resolved · no follow-up needed';
+    const bookingLabel=r.bookingStatus==='Confirmed'?'Confirmed':r.bookingStatus==='Pending confirmation'?'Not confirmed yet':'No appointment booked';
+    const bookingColor=r.bookingStatus==='Confirmed'?'text-emerald-700':r.bookingStatus==='Pending confirmation'?'text-amber-700':'text-slate-600';
+
+    const status=`<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">${icon('phone-call',13,'text-slate-400')} Call result</div>
+        <div class="text-sm font-bold text-slate-900 mt-1.5">${esc(r.callStatus||'Not called yet')}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">${icon('calendar-check',13,'text-slate-400')} Appointment</div>
+        <div class="text-sm font-bold mt-1.5 ${bookingColor}">${esc(bookingLabel)}</div>
+      </div>
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">${icon('arrow-right',13,'text-slate-400')} What happens next</div>
+        <div class="text-sm font-bold text-slate-900 mt-1.5">${esc(followState)}</div>
+      </div>
+    </div>`;
+
+    const writtenEnquiry = r.customerMessage ? `<section class="mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <strong class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">${icon('message-square',14,'text-slate-400')} Patient's written enquiry</strong>
+        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">Read by AI before calling</span>
+      </div>
+      <div class="rounded-xl border border-slate-200/85 bg-white p-3.5 sm:p-4 text-sm text-slate-700 leading-relaxed break-words">${esc(r.customerMessage)}</div>
+    </section>` : '';
+
+    const summary=`<section>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <strong class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">${icon('sparkles',14,'text-teal-600')} Call summary</strong>
+        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">Prepared by HappySmile AI</span>
+      </div>
+      <div class="rounded-xl border border-teal-100 bg-teal-50/40 p-3.5 sm:p-4 text-sm text-slate-700 leading-relaxed">${esc(r.summary)}</div>
+    </section>`;
+
+    let exception='';
+    if(r.queue==='needs'){
+      const isBlue=r.reason==='Human requested';
+      const isUrgent=r.dueState==='overdue';
+      const boxCls = isUrgent ? 'border-rose-200 bg-rose-50/70' : isBlue ? 'border-sky-200 bg-sky-50/70' : 'border-amber-200 bg-amber-50/70';
+      const icCls = isUrgent ? 'bg-rose-100 text-rose-700' : isBlue ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700';
+      const titleCls = isUrgent ? 'text-rose-900' : isBlue ? 'text-sky-900' : 'text-amber-900';
+      const txtCls = isUrgent ? 'text-rose-800/85' : isBlue ? 'text-sky-800/85' : 'text-amber-800/85';
+      exception=`<section class="mt-5"><div class="flex items-start gap-3 rounded-xl border p-4 ${boxCls}"><div class="w-8 h-8 rounded-full grid place-items-center shrink-0 ${icCls}">${icon(isBlue?'message-square':isUrgent?'alert-triangle':'alert-circle',16)}</div><div><strong class="block text-xs font-bold ${titleCls}">Why a team member needs to act · ${esc(r.reason)}</strong><p class="text-xs mt-1 leading-relaxed ${txtCls}">${esc(r.reasonDetail)}</p></div></div></section>`;
+    } else if(r.queue==='ai'){
+      exception=`<section class="mt-5"><div class="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-4"><div class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 grid place-items-center shrink-0">${icon('phone-clock',16)}</div><div><strong class="block text-xs font-bold text-sky-900">The AI assistant will handle the next call</strong><p class="text-xs text-sky-800/85 mt-1 leading-relaxed">${esc(r.reasonDetail)} No staff action is needed unless the call is missed again or the customer asks to speak with a person.</p></div></div></section>`;
+    } else if(r.bookingStatus==='Confirmed'){
+      exception=`<section class="mt-5"><div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4"><div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 grid place-items-center shrink-0">${icon('check-circle',16)}</div><div><strong class="block text-xs font-bold text-emerald-900">Appointment confirmed</strong><p class="text-xs text-emerald-800/85 mt-1 leading-relaxed">${esc(r.reasonDetail)} This status is based on the clinic scheduling system.</p></div></div></section>`;
+    } else {
+      exception=`<section class="mt-5"><div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><div class="w-8 h-8 rounded-full bg-slate-200/70 text-slate-600 grid place-items-center shrink-0">${icon('check-circle',16)}</div><div><strong class="block text-xs font-bold text-slate-800">This enquiry is resolved</strong><p class="text-xs text-slate-600 mt-1 leading-relaxed">${esc(r.reasonDetail)} No further staff action is currently required.</p></div></div></section>`;
+    }
+
+    const request=`<section class="mt-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">What the customer asked for</strong>
+        <span class="text-[11px] text-slate-400">Captured during the call</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="rounded-xl border border-slate-200/80 bg-white p-3"><div class="text-[11px] font-semibold text-slate-400">Request</div><div class="text-xs font-bold text-slate-800 mt-1">${esc(r.request.request)}</div></div>
+        <div class="rounded-xl border border-slate-200/80 bg-white p-3"><div class="text-[11px] font-semibold text-slate-400">Preferred contact</div><div class="text-xs font-bold text-slate-800 mt-1">${esc(r.request.channel)}</div></div>
+        <div class="rounded-xl border border-slate-200/80 bg-white p-3"><div class="text-[11px] font-semibold text-slate-400">Requested call time</div><div class="text-xs font-bold text-slate-800 mt-1">${esc(r.request.time)}</div></div>
+        <div class="rounded-xl border border-slate-200/80 bg-white p-3"><div class="text-[11px] font-semibold text-slate-400">What we told them</div><div class="text-xs font-bold text-slate-800 mt-1">${esc(r.request.expectation)}</div></div>
+      </div>
+    </section>`;
+
+    const transcriptHtml=r.transcript.length
+      ? `<div class="rounded-xl border border-slate-200/85 overflow-hidden bg-white divide-y divide-slate-100">
+          ${r.transcript.slice(0,5).map(t=>{
+            const isAI = t[0]==='AI assistant';
+            return `<div class="p-3 sm:p-3.5 ${isAI?'bg-teal-50/35':'bg-white'}">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${isAI?'text-teal-700':'text-slate-500'} mb-1">
+                ${icon(isAI?'bot':'user',12)}
+                <span>${esc(t[0])}</span>
+                <span class="text-slate-300">·</span>
+                <span class="font-medium text-slate-400">${esc(t[2])}</span>
+              </div>
+              <div class="text-xs sm:text-[13px] text-slate-700 leading-relaxed pl-3 sm:pl-4 break-words">${esc(t[1])}</div>
+            </div>`;
+          }).join('')}
+          <div class="px-3.5 py-2.5 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>${r.transcript.length} transcript entries · Showing ${Math.min(r.transcript.length,5)}</span>
+            <button class="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-800 py-1" type="button" data-action="transcript">Read full transcript ${icon('arrow-right',12)}</button>
+          </div>
+        </div>`
+      : `<div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 text-xs text-slate-500 leading-relaxed">No transcript was captured for this call. The contact history and current status are shown alongside.</div>`;
+
+    const transcript=`<section class="mt-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <strong class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">${icon('file-text',14,'text-slate-400')} Call transcript</strong>
+        <span class="text-[11px] text-slate-400">${r.transcript.length?`${r.transcript.length} entries`:'Not available'}</span>
+      </div>
+      ${transcriptHtml}
+    </section>`;
+
+    const timeline=`<section class="mt-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Contact history</strong>
+        <span class="text-[11px] text-slate-400">All times WAT</span>
+      </div>
+      <div class="space-y-3">
+        ${r.timeline.map((e,idx,arr)=>`<div class="timeline-item relative pl-8 pb-1">
+          <span class="absolute left-0 top-0.5 w-6 h-6 rounded-full ${idx===arr.length-1?'bg-teal-100 text-teal-700 ring-4 ring-teal-50':'bg-slate-100 text-slate-500'} grid place-items-center">${icon(idx===arr.length-1?'check':'clock',11)}</span>
+          <div class="text-xs font-bold text-slate-700">${esc(e[0])}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${esc(e[1])}</div>
+        </div>`).join('')}
+      </div>
+    </section>`;
+
+    const btnBase = 'inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 px-3 py-2 min-h-[38px] text-xs font-semibold text-slate-700 transition-colors';
+    const btnPrimary = 'inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-white shadow-sm transition-colors';
+    const dueBadgeHtml = (label, state) => {
+      const cls = state==='overdue' ? 'bg-rose-50 text-rose-700 border-rose-200' : state==='soon' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+      return `<span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${cls}">${state==='overdue'?icon('alert-triangle',11):icon('clock',11)} ${esc(label)}</span>`;
+    };
+
+    let action='';
+    if(r.queue==='needs'&&state.role==='dental'&&r.ownerGroup==='Dental team'){
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Clinical handoff</strong>
+          <span class="text-[11px] font-semibold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-full">Dental lead action</span>
+        </div>
+        <div class="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50/50 to-white p-3.5 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-2"><strong class="text-sm font-bold text-slate-900">Review the customer's clinical question</strong>${dueBadgeHtml(r.dueLabel,r.dueState)}</div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">Review the patient's question and record the appropriate clinical response, or assign it to a dentist. Reception cannot provide clinical advice.</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 mt-3 pb-3 border-b border-slate-200/70">
+            <span>Assigned to: <strong class="text-slate-800">${esc(r.owner||'Unassigned · Dental team')}</strong></span>
+            <span>Deadline: <strong class="text-slate-800">${esc(r.dueTime||'Not set')}</strong></span>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3.5">
+            ${!r.owner?`<button class="${btnPrimary}" type="button" data-action="take">${icon('user-check',13)} Assign to me</button>`:''}
+            ${(!r.owner||r.owner===currentUserName())?`<button class="${btnPrimary}" type="button" data-action="clinicalreview">${icon('clipboard-check',13)} Record clinical review</button>`:`<span class="text-[11px] text-slate-500 py-1">Assigned to ${esc(r.owner)}. Only the assigned dentist can record the review.</span>`}
+            <button class="${btnBase}" type="button" data-action="assign">${icon('users',13)} Assign to a dentist</button>
+            <button class="${btnBase}" type="button" data-action="note">${icon('plus',13)} Add note</button>
+          </div>
+        </div>
+      </section>`;
+    } else if(r.queue==='needs'&&state.role!=='dental'&&r.ownerGroup==='Dental team'){
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Current owner</strong><span class="text-[11px] text-violet-700 font-semibold">Dental lead</span></div>
+        <div class="rounded-2xl border border-violet-200/80 bg-violet-50/50 p-3.5 sm:p-4 text-xs text-violet-900 leading-relaxed">
+          <strong class="flex items-center gap-1.5 text-sm font-bold text-violet-950 mb-1">${icon('stethoscope',15)} Waiting for clinical review</strong>
+          This question has been handed to the dental lead. Reception can see its status, but should not provide clinical advice or reassign the clinical decision.
+        </div>
+      </section>`;
+    } else if(r.clinicalResponse&&state.role==='dental'&&r.ownerGroup==='Reception'){
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5"><strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Handoff sent to reception</strong><span class="text-[11px] text-emerald-700 font-semibold">Clinical review complete</span></div>
+        <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 sm:p-4 text-xs text-emerald-900 leading-relaxed">
+          <strong class="flex items-center gap-1.5 text-sm font-bold text-emerald-950 mb-1">${icon('check-circle',15)} Reception has the next action</strong>
+          Your recorded clinical guidance has been handed back to reception so they can contact the customer. No further clinical action is assigned to you.
+        </div>
+      </section>`;
+    } else if(r.queue==='needs'){
+      const directCall=state.role!=='dental'&&r.ownerGroup==='Reception'&&(r.reason==='Human requested'||r.reason==='Unreachable after 2 attempts'||r.reason==='Approved information unavailable'||r.reason==='Booking not confirmed'||r.reason==='Clinical response ready');
+      const bookingAction=r.bookingStatus==='Pending confirmation';
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Next step</strong>
+          <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">Reception lead action</span>
+        </div>
+        <div class="rounded-2xl border border-teal-200/80 bg-gradient-to-br from-teal-50/50 to-white p-3.5 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-2"><strong class="text-sm font-bold text-slate-900">${esc(r.actionTitle)}</strong>${dueBadgeHtml(r.dueLabel,r.dueState)}</div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(r.actionDesc)}</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 mt-3 pb-3 border-b border-slate-200/70">
+            <span>Assigned to: <strong class="text-slate-800">${esc(r.owner||`Unassigned · ${r.ownerGroup}`)}</strong></span>
+            <span>Deadline: <strong class="text-slate-800">${esc(r.dueTime||'Not set')}</strong></span>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3.5">
+            <button class="${btnPrimary}" type="button" data-action="assign">${icon('users',13)} ${r.owner?'Reassign staff':'Assign to staff'}</button>
+            ${directCall?`<button class="${btnBase}" type="button" data-action="call">${icon('phone-call',13)} Call customer</button>`:''}
+            ${bookingAction?`<button class="${btnPrimary}" type="button" data-action="verifybooking">${icon('calendar-check',13)} Verify booking</button>`:''}
+            <button class="${btnBase}" type="button" data-action="calllog">${icon('phone-check',13)} Record call outcome</button>
+            <button class="${btnBase}" type="button" data-action="complete">${icon('check-circle',13)} Record follow-up outcome</button>
+            <button class="${btnBase}" type="button" data-action="note">${icon('plus',13)} Add note</button>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-3 leading-relaxed">A live version would place calls through the clinic's approved phone system and open the clinic calendar for booking checks. This prototype records demo actions only.</div>
+        </div>
+      </section>`;
+    } else if(r.queue==='ai'){
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Scheduled AI call</strong>
+          <span class="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">Handled automatically</span>
+        </div>
+        <div class="rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50/50 to-white p-3.5 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-2"><strong class="text-sm font-bold text-slate-900">${esc(r.actionTitle)}</strong>${dueBadgeHtml(r.dueLabel,'later')}</div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(r.actionDesc)}</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 mt-3 pb-3 border-b border-slate-200/70">
+            <span>Responsible: <strong class="text-slate-800">HappySmile AI assistant</strong></span>
+            <span>Scheduled for: <strong class="text-slate-800">${esc(r.dueTime)}</strong></span>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3.5">
+            <button class="${btnBase}" type="button" data-action="reschedule">${icon('calendar-clock',13)} Change call time</button>
+            <button class="${btnBase}" type="button" data-action="note">${icon('plus',13)} Add note</button>
+          </div>
+        </div>
+      </section>`;
+    } else if(r.bookingStatus==='Confirmed'){
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Appointment details</strong>
+          <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Confirmed in clinic calendar</span>
+        </div>
+        <div class="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 to-white p-3.5 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-2"><strong class="text-sm font-bold text-slate-900">Appointment confirmed</strong><span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[11px] font-bold">${icon('check-circle',12)} Confirmed</span></div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(r.appointment||'Appointment confirmation recorded in the clinic calendar.')}</p>
+          <div class="text-[11px] text-slate-500 mt-3 pb-3 border-b border-slate-200/70">Source: <strong class="text-slate-800">Clinic scheduling system</strong></div>
+          <div class="flex flex-wrap gap-2 mt-3.5"><button class="${btnBase}" type="button" data-action="note">${icon('plus',13)} Add note</button></div>
+        </div>
+      </section>`;
+    } else {
+      action=`<section>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Resolution status</strong>
+          <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">Resolved</span>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 sm:p-4">
+          <div class="flex flex-wrap items-start justify-between gap-2"><strong class="text-sm font-bold text-slate-900">No further action required</strong><span class="inline-flex items-center gap-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/70 px-2.5 py-0.5 text-[11px] font-bold">${icon('check',12)} Resolved</span></div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(r.next)}</p>
+          <div class="flex flex-wrap gap-2 mt-3.5"><button class="${btnBase}" type="button" data-action="note">${icon('plus',13)} Add note</button></div>
+        </div>
+      </section>`;
+    }
+
+    const notes=`<section class="mt-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <strong class="text-xs font-bold uppercase tracking-wider text-slate-700">Team notes</strong>
+        <button class="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800 py-1" type="button" data-action="note">${icon('plus',13)} Add note</button>
+      </div>
+      <div class="space-y-2">
+        ${r.notes.length?r.notes.map(n=>`<div class="rounded-xl border-l-2 border-l-teal-500 border border-slate-200/75 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-700 break-words">${esc(n.text)}<small class="block text-[10px] text-slate-400 mt-1">${esc(n.author)} · ${esc(n.time)}</small></div>`).join(''):'<div class="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 text-xs text-slate-400">No team notes yet. Notes stay separate from the original AI summary.</div>'}
+      </div>
+    </section>`;
+
+    $('#detailBody').innerHTML=`${status}<div class="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 sm:gap-6 items-start"><div class="min-w-0">${writtenEnquiry}${summary}${exception}${request}${transcript}</div><div class="min-w-0">${action}${timeline}${notes}</div></div>`;
+    $$('#detailBody [data-action]').forEach(btn=>btn.addEventListener('click',()=>handleAction(btn.dataset.action,r)));
+  }
+
+  function setTab(tab, preserveOwner=false){
+    state.tab=tab;state.page=1;state.reason='';state.urgency='';
+    if(!preserveOwner) state.owner='';
+    state.selectedId=null;
+    state.sort=(tab==='all'||tab==='ai'||tab==='completed'||tab==='clinicalResolved')?'newest':'due';
+    refresh();
+  }
+  function pickRecord(id){state.selectedId=id;renderRows();renderDetail();}
+  function closeDetail(){state.selectedId=null;renderRows();renderDetail();}
+  function refresh(){renderRoleTabs();syncMetrics();renderRows();renderDetail();}
+  function toast(msg){const el=$('#toast');el.innerHTML=`${icon('check-circle',15,'text-emerald-400')}<span>${esc(msg)}</span>`;el.classList.add('show');clearTimeout(toast._timer);toast._timer=setTimeout(()=>el.classList.remove('show'),2600);}
+
+  const fieldCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:py-2 text-base sm:text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15 transition-all';
+  const labelCls = 'block text-xs font-semibold text-slate-700 mb-1.5';
+  const hintCls = 'text-[11px] text-slate-400 mt-1 block leading-relaxed';
+
+  const backdrop=$('#modalBackdrop');
+  function closeModal(){backdrop.classList.remove('open');$('#modalBody').innerHTML='';$('#modalForm').onsubmit=null;state.modalKind=null;}
+  function openModal({title,description,body,submit='Save',onSubmit}){
+    $('#modalCancel').hidden=false;$('#modalCancel').textContent='Cancel';$('#modalTitle').textContent=title;$('#modalDescription').textContent=description||'';$('#modalBody').innerHTML=body;$('#modalSubmit').textContent=submit;state.modalKind='custom';$('#modalForm').onsubmit=e=>{e.preventDefault();onSubmit(new FormData(e.currentTarget));};backdrop.classList.add('open');setTimeout(()=>$('#modalBody input, #modalBody select, #modalBody textarea')?.focus(),30);
+  }
+  function handleAction(action,r){
+    if(action==='assign')return showAssign(r);
+    if(action==='clinicalreview')return showClinicalReview(r);
+    if(action==='take')return assignToMe(r);
+    if(action==='call')return showCallCustomer(r);
+    if(action==='verifybooking')return showBookingVerification(r);
+    if(action==='calllog')return showCallAttempt(r);
+    if(action==='note')return showNote(r);
+    if(action==='complete')return showComplete(r);
+    if(action==='transcript')return showTranscript(r);
+    if(action==='reschedule')return showReschedule(r);
+  }
+  function assignToMe(r){
+    if(!r||r.queue!=='needs'||r.owner||state.role!=='dental'||r.ownerGroup!=='Dental team')return;
+    r.owner=currentUserName();
+    r.timeline.push(['Just now',`${currentUserName()} took ownership of this clinical review`]);
+    r.notes.push({text:`Clinical review assigned to ${currentUserName()}.`,author:currentUserName()+' (demo)',time:'Just now'});
+    state.owner='';$('#ownerFilter').value='';
+    state.tab='myClinical';
+    state.selectedId=null;state.page=1;refresh();
+    toast(`${r.name} has been assigned to ${currentUserName()}.`);
+  }
+  function showCallCustomer(r){
+    const demoNumber = '+234 000 000 ' + (String(r.phone).match(/(\d{4})$/)?.[1] || '0000');
+    openModal({title:`Call ${r.name}`,description:`${r.id} · ${r.reason}. In a connected HappySmile product, this action would start a call through the clinic's approved phone system.`,body:`
+      <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-teal-50 text-teal-700 grid place-items-center">${icon('user',17)}</div>
+          <div><strong class="block text-xs font-bold text-slate-900">${esc(r.name)}</strong><span class="block text-[11px] text-slate-400">Illustrative contact number · not dialable</span></div>
+        </div>
+        <div class="font-display text-xl font-extrabold tracking-wide text-slate-900 mt-3">${esc(demoNumber)}</div>
+        <div class="text-[11px] text-slate-400 mt-1">This is a placeholder number for the prototype. No call will be placed.</div>
+      </div>
+      <div><label class="${labelCls}">Before you call</label><div class="rounded-xl border border-teal-100 bg-teal-50/50 p-3 text-xs text-slate-700 leading-relaxed">${esc(r.reasonDetail)}</div></div>
+      <div class="${hintCls}">After speaking with the customer, record whether they answered, requested another time or could not be reached.</div>
+      <button class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 w-max" type="button" id="copyDemoNumber">${icon('copy',13)} Copy demo number</button>`,submit:'Record call outcome',onSubmit:()=>{closeModal();showCallAttempt(r);}});
+    $('#modalCancel').textContent='Close';
+    $('#copyDemoNumber').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(demoNumber);toast('Demo contact number copied.');}catch{toast('Clipboard access is not available in this browser.');}});
+  }
+  function showBookingVerification(r){
+    openModal({title:'Verify the appointment request',description:`${r.name} · ${r.id}. Check the clinic's scheduling system before confirming anything to the customer.`,body:`
+      <div class="rounded-xl border border-teal-100 bg-teal-50/40 p-3.5 text-xs text-slate-700 leading-relaxed"><strong class="text-slate-900">Customer's request</strong><br>${esc(r.appointment||'Appointment request · Confirmation pending')}<br><br><strong class="text-slate-900">Current status</strong><br>Booking not confirmed. The scheduling system has not returned a confirmation.</div>
+      <div><label class="${labelCls}" for="bookingCheckResult">What does the clinic calendar show?</label><select class="custom-select ${fieldCls}" id="bookingCheckResult" name="result"><option value="pending">Still checking · No confirmation yet</option><option value="confirmed">Appointment is confirmed in the clinic calendar</option><option value="unavailable">Requested slot is unavailable</option></select></div>
+      <div id="bookingDetailsField" hidden><label class="${labelCls}" for="verifiedBookingDetails">Confirmed appointment details</label><input class="${fieldCls}" id="verifiedBookingDetails" name="details" placeholder="Enter date, time and consultation type"><span class="${hintCls}">Only enter details you have verified in the clinic calendar.</span></div>
+      <div><label class="${labelCls}" for="bookingCheckNote">Verification note (optional)</label><textarea class="${fieldCls} min-h-[84px]" name="note" id="bookingCheckNote" placeholder="Calendar reference or alternative slot information"></textarea></div>
+      <div class="${hintCls}">This prototype does not connect to the clinic calendar. The options below only demonstrate the workflow.</div>`,submit:'Save verification',onSubmit:fd=>{
+        const result=fd.get('result'),note=String(fd.get('note')||'').trim();
+        if(result==='confirmed'){
+          const details=String(fd.get('details')||'').trim();if(!details){$('#bookingDetailsField').hidden=false;$('#verifiedBookingDetails').required=true;$('#verifiedBookingDetails').focus();return;}
+          r.bookingStatus='Confirmed';r.queue='booked';r.appointment=`Confirmed · ${details}`;r.reason='Appointment confirmed';r.reasonDetail='Appointment verified in the clinic scheduling system by a staff member.';r.next='Appointment confirmed; no further staff action required.';r.timeline.push(['Just now','Staff verified appointment in clinic calendar']);
+        }else if(result==='unavailable'){
+          r.bookingStatus='Not booked';r.queue='needs';r.reason='Booking not confirmed';r.actionTitle='Contact customer with other available times';r.actionDesc='The requested slot was unavailable. Contact the customer and agree on an alternative before creating a new booking.';r.reasonDetail='The requested appointment slot was unavailable in the clinic calendar. The customer needs to be contacted with alternatives.';r.dueMinutes=12;applyDeadline(r,12);r.timeline.push(['Just now','Requested slot unavailable · Customer follow-up required']);
+        }else{r.timeline.push(['Just now','Booking check completed · Still awaiting confirmation']);}
+        if(note)r.notes.push({text:`Booking verification: ${note}`,author:currentUserName()+' (demo)',time:'Just now'});
+        closeModal();refresh();toast(result==='confirmed'?'Appointment marked confirmed.':result==='unavailable'?'Customer follow-up required for an alternative slot.':'Booking remains unconfirmed.');
+      }});
+    $('#bookingCheckResult').addEventListener('change',e=>{const show=e.target.value==='confirmed';$('#bookingDetailsField').hidden=!show;$('#verifiedBookingDetails').required=show;});
+  }
+
+  function showCallAttempt(r){
+    openModal({title:'Log a call attempt',description:`Record what happened when the team called ${r.name}. This does not place a call from the prototype.`,body:`
+      <div><label class="${labelCls}" for="staffCallResult">Call result</label><select class="custom-select ${fieldCls}" id="staffCallResult" name="result"><option value="answered">Customer answered</option><option value="noanswer">No answer</option><option value="callback">Customer requested another call time</option><option value="wrongnumber">Phone number could not be reached</option></select></div>
+      <div id="staffCallTimeField" hidden><label class="${labelCls}" for="staffCallTime">When should the team try again?</label><select class="custom-select ${fieldCls}" id="staffCallTime" name="retry"><option>In 30 minutes</option><option>In 1 hour</option><option>Later today</option><option>Next business day</option></select></div>
+      <div><label class="${labelCls}" for="staffCallNote">Call note</label><textarea class="${fieldCls} min-h-[84px]" id="staffCallNote" name="note" placeholder="What happened or what did the customer ask for?"></textarea></div>
+      <div class="${hintCls}">The live product would place calls through the clinic's approved phone system. This prototype only records the outcome.</div>`,submit:'Save call result',onSubmit:fd=>{
+        const result=fd.get('result'),note=String(fd.get('note')||'').trim();
+        if(result==='answered'){
+          if(!r.owner&&state.role!=='lead')r.owner=currentUserName();
+          r.ownerGroup='Reception';
+          r.callStatus='Staff call answered';r.callShort='Staff call answered';r.timeline.push(['Just now','Reception call answered']);
+          r.actionTitle='Complete the requested follow-up';r.actionDesc='The customer was reached. Record what was resolved or what further action is still needed.';
+          if(note)r.notes.push({text:`Call note: ${note}`,author:currentUserName(),time:'Just now'});
+          closeModal();refresh();toast('Call result saved. The follow-up remains open until resolved.');return;
+        }
+        if(!r.owner&&state.role!=='lead')r.owner=currentUserName();
+        r.ownerGroup='Reception';
+        const retry=String(fd.get('retry')||'In 30 minutes');
+        if(result==='noanswer'){
+          r.callStatus='No answer · staff call';r.callShort='No answer';r.actionTitle='Try the customer again';r.actionDesc=`The staff call was not answered. Follow the customer's contact preference and make another attempt at the agreed time.`;
+          const mins=retry==='In 30 minutes'?30:retry==='In 1 hour'?60:retry==='Later today'?180:24*60;applyDeadline(r,mins);
+          r.timeline.push(['Just now',`Reception call · No answer · ${retry}`]);
+        }else if(result==='callback'){
+          r.callStatus='Customer requested another call';r.callShort='Callback requested';r.actionTitle=`Call at the customer's requested time`;r.actionDesc=`The customer asked the team to call again. Confirm the agreed time and contact them then.`;
+          const mins=retry==='In 30 minutes'?30:retry==='In 1 hour'?60:retry==='Later today'?180:24*60;applyDeadline(r,mins);
+          r.request.time=retry;r.timeline.push(['Just now',`Customer requested another call · ${retry}`]);
+        }else{
+          r.callStatus='Phone number could not be reached';r.callShort='Number unavailable';r.actionTitle='Verify the customer contact number';r.actionDesc='The number could not be reached. Check the original enquiry details before attempting another call.';applyDeadline(r,180);r.timeline.push(['Just now','Phone number could not be reached']);
+        }
+        if(note)r.notes.push({text:`Call note: ${note}`,author:currentUserName(),time:'Just now'});
+        closeModal();refresh();toast('Call result saved. Follow-up remains open.');
+      }});
+    $('#staffCallResult').addEventListener('change',e=>{$('#staffCallTimeField').hidden=!['noanswer','callback'].includes(e.target.value);});
+  }
+
+  function showAssign(r){
+    const group=r.ownerGroup==='Dental team'?'Dental team':'Reception';
+    const names=staff[group];
+    const dueOptions=['Within 15 minutes','Within 1 hour','By end of day','Next business day'];
+    const ownerHint=group==='Dental team'?'Choose the dentist responsible, or leave this in the unassigned clinical queue.':'Choose the reception staff member responsible, or leave this unassigned.';
+    openModal({title:r.owner?'Update assignment':'Assign follow-up',description:`${r.id} · ${r.reason}. Choose the team and make ownership explicit.`,body:`
+      <div><label class="${labelCls}" for="assignGroup">Responsible team</label><select class="custom-select ${fieldCls}" id="assignGroup" name="group">${[currentGroup()].map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</select></div>
+      <div><label class="${labelCls}" for="assignOwner">Assigned to</label><select class="custom-select ${fieldCls}" id="assignOwner" name="owner">${names.map((n,i)=>`<option value="${esc(n)}" ${(!r.owner&&i===0)||r.owner&&n.startsWith(r.owner)?'selected':''}>${esc(n)}</option>`).join('')}</select><span class="${hintCls}">${ownerHint}</span></div>
+      <div><label class="${labelCls}" for="assignDue">Follow-up deadline</label><select class="custom-select ${fieldCls}" id="assignDue" name="due">${dueOptions.map(x=>`<option ${x==='Within 1 hour'?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div><label class="${labelCls}" for="assignNote">Handover note (optional)</label><textarea class="${fieldCls} min-h-[84px]" id="assignNote" name="note" placeholder="Add context for the person taking ownership..."></textarea></div>`,submit:'Save assignment',onSubmit:fd=>{
+        const group=fd.get('group'),owner=String(fd.get('owner')||'');r.owner=owner.startsWith('Unassigned')?null:owner.replace(/ \((Reception|Dental team|Dental lead)\)$/,'');r.ownerGroup=group;
+        const due=fd.get('due');const mins=due==='Within 15 minutes'?15:due==='Within 1 hour'?60:due==='By end of day'?6*60:24*60;applyDeadline(r,mins);
+        const note=String(fd.get('note')||'').trim();if(note)r.notes.push({text:`Assignment note: ${note}`,author:currentUserName()+' (demo)',time:'Just now'});r.timeline.push(['Just now',`Assigned to ${r.owner||'unassigned'} · ${group}`]);closeModal();refresh();toast('Assignment updated.');
+      }});
+    $('#assignGroup').addEventListener('change',e=>{const options=staff[e.target.value];$('#assignOwner').innerHTML=options.map((n,i)=>`<option value="${esc(n)}" ${i===0?'selected':''}>${esc(n)}</option>`).join('');});
+  }
+
+  function showClinicalReview(r){
+    openModal({title:'Record clinical review',description:`Document the dental team's review of ${r.name}'s question. The original AI conversation remains unchanged.`,body:`
+      <div><label class="${labelCls}" for="clinicalOutcome">What happens next?</label><select class="custom-select ${fieldCls}" id="clinicalOutcome" name="outcome"><option value="reception">Dental review complete · Reception should contact the customer</option><option value="completed">Clinical follow-up completed with the customer</option></select></div>
+      <div><label class="${labelCls}" for="clinicalResponse">Clinical team's response / handoff note</label><textarea class="${fieldCls} min-h-[96px]" id="clinicalResponse" name="response" required placeholder="Record the advice or next step the dental team has approved for this customer..."></textarea><span class="${hintCls}">Only a qualified dental professional should enter clinical guidance. Reception can view the handoff but must not alter it.</span></div>
+    `,submit:'Save clinical review',onSubmit:fd=>{
+      const outcome=fd.get('outcome'),response=String(fd.get('response')||'').trim();if(!response)return;
+      r.notes.push({text:`Dental team review: ${response}`,author:currentUserName(),time:'Just now'});
+      r.clinicalResponse=response;r.timeline.push(['Just now',`${currentUserName()} recorded the clinical review`]);
+      if(outcome==='reception'){
+        r.owner=null;r.ownerGroup='Reception';r.reason='Clinical response ready';r.reasonDetail='The dental team has reviewed the question and recorded guidance for reception to communicate to the customer.';r.actionTitle="Share the dental team's response";r.actionDesc='Contact the customer, communicate the approved response and record whether any further appointment or follow-up is needed.';r.next="Reception to contact the customer with the dental team's recorded response.";r.request.expectation='Dental review completed; reception follow-up';applyDeadline(r,30);r.timeline.push(['Just now','Handoff returned to reception for customer follow-up']);
+        closeModal();state.role==='dental'?setTab('clinicalResolved'):refresh();toast('Clinical review saved and handed back to reception.');
+      }else{
+        r.queue='handled';r.owner=currentUserName();r.ownerGroup='Dental team';r.reason='Clinical follow-up completed';r.reasonDetail='A qualified dental team member completed the follow-up with the customer.';r.actionTitle='Clinical follow-up completed';r.actionDesc='The dental team recorded the outcome. No further action is currently required.';r.next='Clinical question reviewed and follow-up completed.';r.timeline.push(['Just now','Clinical follow-up marked complete']);closeModal();refresh();toast('Clinical follow-up completed.');
+      }
+    }});
+  }
+
+  function showNote(r){openModal({title:'Add staff note',description:`Record an operational note for ${r.name} (${r.id}). This will not alter the original AI summary or transcript.`,body:`<div><label class="${labelCls}" for="staffNote">Note</label><textarea class="${fieldCls} min-h-[96px]" id="staffNote" name="note" required placeholder="What did you do, confirm or learn?"></textarea></div>`,submit:'Save note',onSubmit:fd=>{const text=String(fd.get('note')||'').trim();if(!text)return;r.notes.push({text,author:currentUserName()+' (demo)',time:'Just now'});closeModal();renderDetail();toast('Staff note added.');}});}
+
+  function showComplete(r){openModal({title:'Complete human follow-up',description:`Record the outcome for ${r.id}. Completing a task removes it from the open human-action queue.`,body:`
+    <div><label class="${labelCls}" for="resolution">Follow-up outcome</label><select class="custom-select ${fieldCls}" id="resolution" name="resolution"><option value="resolved">Customer contacted · Question resolved</option><option value="booked">Appointment confirmed in clinic system</option><option value="later">Customer requested another follow-up</option><option value="unresolved">Still unresolved · Keep open and reassign</option></select></div>
+    <div id="appointmentField" hidden><label class="${labelCls}" for="appointmentDetails">Confirmed appointment details</label><input class="${fieldCls}" id="appointmentDetails" name="appointmentDetails" placeholder="e.g. Consultation · 4 Dec, 11:30 AM WAT"><span class="${hintCls}">Only select this outcome after verifying the appointment in the clinic scheduling system.</span></div>
+    <div><label class="${labelCls}" for="resolutionNote">Outcome note</label><textarea class="${fieldCls} min-h-[84px]" id="resolutionNote" name="note" placeholder="Record the result of the follow-up..."></textarea></div>`,submit:'Record outcome',onSubmit:fd=>{const val=fd.get('resolution'),note=String(fd.get('note')||'').trim();if(val==='unresolved'){if(note)r.notes.push({text:note,author:currentUserName()+' (demo)',time:'Just now'});r.owner=null;r.timeline.push(['Just now','Follow-up remains unresolved · Returned to the Reception follow-up list']);closeModal();refresh();toast('Case returned to the Reception follow-up list.');return;}
+        if(val==='later'){applyDeadline(r,30);r.actionTitle='Arrange another follow-up';r.actionDesc='Customer requested another contact. Agree and record the next suitable time.';r.owner=null;r.timeline.push(['Just now','Customer requested another follow-up']);if(note)r.notes.push({text:note,author:currentUserName()+' (demo)',time:'Just now'});closeModal();refresh();toast('New follow-up required; case remains open.');return;}
+        if(val==='booked'){const details=String(fd.get('appointmentDetails')||'').trim();if(!details){$('#appointmentField').hidden=false;$('#appointmentDetails').required=true;$('#appointmentDetails').focus();return;}r.bookingStatus='Confirmed';r.queue='booked';r.appointment=`Confirmed · ${details}`;r.timeline.push(['Just now','Staff recorded appointment as confirmed in clinic system']);}
+        else{r.queue='handled';r.bookingStatus=r.bookingStatus==='Pending confirmation'?'Not booked':r.bookingStatus;r.timeline.push(['Just now','Human follow-up completed']);}
+        if(note)r.notes.push({text:note,author:currentUserName()+' (demo)',time:'Just now'});if(!r.owner&&state.role!=='lead')r.owner=currentUserName();r.ownerGroup='Reception';closeModal();refresh();toast('Follow-up outcome recorded.');
+      }});
+    $('#resolution').addEventListener('change',e=>{const booked=e.target.value==='booked';$('#appointmentField').hidden=!booked;$('#appointmentDetails').required=booked;});
+  }
+
+  function showTranscript(r){
+    const html=r.transcript.length?r.transcript.map(t=>{
+      const isAI=t[0]==='AI assistant';
+      return `<div class="p-3.5 ${isAI?'bg-teal-50/40':'bg-white'}"><div class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${isAI?'text-teal-700':'text-slate-500'} mb-1">${icon(isAI?'bot':'user',12)} <span>${esc(t[0])}</span><span class="text-slate-300">·</span><span class="font-medium text-slate-400">${esc(t[2])}</span></div><div class="text-xs text-slate-700 leading-relaxed pl-4">${esc(t[1])}</div></div>`;
+    }).join(''):'<div class="p-8 text-center text-xs text-slate-400">No transcript is available for this interaction.</div>';
+    openModal({title:`Full conversation · ${r.id}`,description:`${r.name} · Transcript excerpt and full available conversation.`,body:`<div class="max-h-[55vh] overflow-auto rounded-xl border border-slate-200 divide-y divide-slate-100">${html}</div><div class="${hintCls}">The transcript is illustrative prototype data. A production system would display only content actually captured during the call.</div>`,submit:'Close',onSubmit:()=>closeModal()});$('#modalCancel').hidden=true;
+  }
+
+  function showReschedule(r){openModal({title:'Reschedule AI callback',description:`Change the system-owned callback for ${r.name}. The customer should receive an updated confirmation.`,body:`
+    <div><label class="${labelCls}" for="newCallback">New callback time</label><input class="${fieldCls}" id="newCallback" name="callback" type="datetime-local" required value="2026-12-01T15:30"></div>
+    <div><label class="${labelCls}" for="rescheduleReason">Reason (optional)</label><textarea class="${fieldCls} min-h-[84px]" id="rescheduleReason" name="note" placeholder="Why is the callback being moved?"></textarea></div>
+    <div class="${hintCls}">This prototype updates the display only; no call is scheduled and no message is sent.</div>`,submit:'Update callback',onSubmit:fd=>{const val=fd.get('callback');const dt=new Date(val);if(Number.isNaN(dt.getTime()))return;const formatted=dt.toLocaleString('en-NG',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',hour12:true});r.callbackTime=formatted+' WAT';r.dueLabel=formatted;r.dueTime=formatted+' WAT';r.request.time=formatted+' WAT';r.timeline.push(['Just now','AI callback rescheduled']);const note=String(fd.get('note')||'').trim();if(note)r.notes.push({text:`Reschedule note: ${note}`,author:currentUserName()+' (demo)',time:'Just now'});closeModal();refresh();toast('Callback time updated in this prototype.');}});}
+
+  function showFlag(r){openModal({title:'Flag an issue',description:`Report a concern with the AI interaction or captured data for ${r.id}. The original record will be preserved.`,body:`<div><label class="${labelCls}" for="flagType">Issue type</label><select class="custom-select ${fieldCls}" id="flagType" name="type"><option>Incorrect AI response</option><option>Incorrect summary or extracted information</option><option>Missing or incomplete transcript</option><option>Booking or scheduling issue</option><option>Other</option></select></div><div><label class="${labelCls}" for="flagDetails">What should be reviewed?</label><textarea class="${fieldCls} min-h-[96px]" id="flagDetails" name="details" required placeholder="Describe what appears incorrect and what evidence supports the concern..."></textarea></div>`,submit:'Submit issue',onSubmit:fd=>{const details=String(fd.get('details')||'').trim();r.notes.push({text:`Issue flagged · ${fd.get('type')}: ${details}`,author:currentUserName()+' (demo)',time:'Just now'});r.timeline.push(['Just now','Issue flagged for review']);closeModal();renderDetail();toast('Issue flagged. Original AI record retained.');}});}
+
+  // Wire controls.
+  $('#searchInput').addEventListener('input',e=>{state.search=e.target.value.trim();state.page=1;renderRows();});
+  $('#treatmentFilter').addEventListener('change',e=>{state.treatment=e.target.value;state.page=1;renderRows();});
+  $('#reasonFilter').addEventListener('change',e=>{state.reason=e.target.value;state.page=1;renderRows();});
+  $('#ownerFilter').addEventListener('change',e=>{state.owner=e.target.value;state.page=1;renderRows();});
+  $('#urgencyFilter').addEventListener('change',e=>{state.urgency=e.target.value;state.page=1;renderRows();});
+  $('#sortFilter').addEventListener('change',e=>{state.sort=e.target.value;state.page=1;renderRows();});
+  $('#clearFiltersBtn').addEventListener('click',()=>{
+    state.search='';state.treatment='';state.reason='';state.owner='';state.urgency='';state.page=1;
+    ['searchInput','treatmentFilter','reasonFilter','ownerFilter','urgencyFilter'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});
+    renderRows();
+  });
+  $('#queueRows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)pickRecord(tr.dataset.id);});
+  $('#queueRows').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-id]')){e.preventDefault();pickRecord(e.target.dataset.id);}});
+  $('#queueCards').addEventListener('click',e=>{const card=e.target.closest('[data-id]');if(card)pickRecord(card.dataset.id);});
+  $('#queueCards').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-id]')){e.preventDefault();pickRecord(e.target.dataset.id);}});
+  $('#prevPage').addEventListener('click',()=>{if(state.page>1){state.page--;renderRows();}});
+  $('#nextPage').addEventListener('click',()=>{const n=Math.ceil(visibleRecords().length/state.pageSize);if(state.page<n){state.page++;renderRows();}});
+  $('#flagIssueBtn').addEventListener('click',()=>{const r=records.find(x=>x.id===state.selectedId);if(r)showFlag(r);});
+  $('#closeDetailBtn').addEventListener('click',closeDetail);
+  const accountBtn=$('#accountBtn'),accountMenu=$('#accountMenu');
+  accountBtn.addEventListener('click',()=>{const open=accountMenu.hidden;accountMenu.hidden=!open;accountBtn.setAttribute('aria-expanded',String(open));});
+  document.addEventListener('click',e=>{if(!e.target.closest('.account-wrap')){accountMenu.hidden=true;accountBtn.setAttribute('aria-expanded','false');}});
+  $('#switchRoleBtn').addEventListener('click',()=>{accountMenu.hidden=true;accountBtn.setAttribute('aria-expanded','false');returnToRoleGate();});
+  $('#headerSwitchRoleBtn').addEventListener('click',()=>{accountMenu.hidden=true;accountBtn.setAttribute('aria-expanded','false');returnToRoleGate();});
+  $('#logoutBtn').addEventListener('click',()=>{accountMenu.hidden=true;accountBtn.setAttribute('aria-expanded','false');returnToRoleGate();});
+  $('#modalClose').addEventListener('click',closeModal);
+  $('#modalCancel').addEventListener('click',closeModal);
+  backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&backdrop.classList.contains('open'))closeModal();});
+  $('#sortFilter').value='due';
+})();
+</script>
+</body>
+</html>
